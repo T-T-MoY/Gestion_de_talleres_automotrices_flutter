@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'screens/citas_taller.dart';
 import 'screens/inicio_avanzada.dart';
 import 'screens/inventario_repuestos.dart';
+import 'screens/modulos_intermedia.dart';
 import 'screens/presupuesto_orden.dart';
 import 'screens/reportes_taller.dart';
 import 'screens/simulador_reparacion.dart';
@@ -84,6 +85,7 @@ class ApexAutoCareAvanzadaApp extends StatelessWidget {
         '/repuestos': (context) => const InventarioRepuestos(),
         '/simulador': (context) => const SimuladorReparacion(),
         '/reportes': (context) => const ReportesTaller(),
+        '/intermedia': (context) => const ModulosIntermedia(),
       },
     );
   }

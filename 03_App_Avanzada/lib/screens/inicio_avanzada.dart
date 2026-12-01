@@ -47,6 +47,11 @@ class InicioAvanzada extends StatelessWidget {
               onPressed: () => Navigator.pushNamed(context, '/reportes'),
               child: const Text('04  Reportes y Estadísticas'),
             ),
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: () => Navigator.pushNamed(context, '/intermedia'),
+              child: const Text('05  Catálogo • Clientes • Autos (Intermedia)'),
+            ),
           ],
         ),
       ),

@@ -68,6 +68,7 @@ flutter analyze
 | `lib/screens/inventario_repuestos.dart` | Damaris | Stock con botones - / +, alerta de stock bajo y valorización |
 | `lib/screens/simulador_reparacion.dart` | Limbert | Etapas, barra de progreso y botón Avanzar etapa |
 | `lib/screens/reportes_taller.dart` | Cristhian | Ingresos, servicio líder y repuesto más usado |
+| `lib/screens/modulos_intermedia.dart` | Limbert | Acceso a Catálogo, Clientes y Vehículos de la app intermedia |
 
 ## Rutas nombradas
 
