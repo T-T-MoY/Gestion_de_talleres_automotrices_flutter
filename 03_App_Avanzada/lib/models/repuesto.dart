@@ -1,6 +1,3 @@
-// PARTE DE: Damaris — TODO: 4 repuestos de ejemplo en RAM.
-
-/// Repuesto del inventario del taller.
 class Repuesto {
   Repuesto({
     required this.nombre,
@@ -12,6 +9,50 @@ class Repuesto {
   double precio;
   int stock;
 
-  /// Lista en memoria (RAM). Se llena desde el inventario de repuestos.
-  static final List<Repuesto> listaRAM = [];
+  static final List<Repuesto> listaRAM = [
+    Repuesto(
+      nombre: 'Pastillas de freno',
+      precio: 160.0,
+      stock: 2,
+    ),
+    Repuesto(
+      nombre: 'Filtro de aceite 10W-40',
+      precio: 45.0,
+      stock: 14,
+    ),
+    Repuesto(
+      nombre: 'Bujías Iridium',
+      precio: 190.0,
+      stock: 8,
+    ),
+    Repuesto(
+      nombre: 'Aceite sintético 4L',
+      precio: 140.0,
+      stock: 11,
+    ),
+  ];
+
+  bool get stockBajo => stock <= 3;
+
+  double get valorizacion => precio * stock;
+
+  static double get valorTotal {
+    return listaRAM.fold<double>(
+      0.0,
+      (total, repuesto) => total + repuesto.valorizacion,
+    );
+  }
+
+  static int get totalAlertas {
+    return listaRAM.where(
+      (repuesto) => repuesto.stockBajo,
+    ).length;
+  }
+
+  static int get totalUnidades {
+    return listaRAM.fold<int>(
+      0,
+      (total, repuesto) => total + repuesto.stock,
+    );
+  }
 }
