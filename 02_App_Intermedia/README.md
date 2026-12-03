@@ -1,13 +1,13 @@
 # APEX AUTO CARE — App Intermedia (`app_intermedia`)
 
-Esqueleto ejecutable de la **App Intermedia** del Proyecto Final de *Programación de
+Aplicación ejecutable de la **App Intermedia** del Proyecto Final de *Programación de
 Dispositivos Móviles I* (Grupo 15). Tema: **Gestión de talleres automotrices**, marca
 **APEX AUTO CARE**, Miraflores • La Paz, Bolivia.
 
-La app ya navega entre todas sus pantallas, pero **no contiene lógica de negocio**: cada
-integrante completará su parte sobre el archivo que le corresponde. Los datos viven en
-listas en memoria (RAM) dentro de `lib/models/`, por lo que **funciona sin conexión a
-internet y sin base de datos**.
+La app navega entre todas sus pantallas y contiene el flujo de registro y consulta de
+servicios, clientes y vehículos. Los datos viven en listas en memoria (RAM) dentro de
+`lib/models/`, por lo que funciona sin conexión a internet y sin base de datos. Los
+buscadores se incorporarán en la versión avanzada.
 
 ## Requisitos
 
@@ -47,6 +47,9 @@ flutter analyze
 │   │   ├── lista_vehiculos.dart
 │   │   └── formulario_vehiculo.dart
 │   └── main.dart
+├── test/
+│   └── screens/
+│       └── formulario_vehiculo_test.dart
 ├── pubspec.yaml
 ├── pubspec.lock
 └── README.md
@@ -61,13 +64,13 @@ flutter analyze
 | `lib/models/cliente.dart` | Damaris | Lista inicial de clientes en RAM + agregar |
 | `lib/models/vehiculo.dart` | Limbert | Lista inicial de vehículos en RAM vinculada por CI |
 | `lib/screens/inicio_taller.dart` | José Favio | Inicio: KPIs, menú principal (5 botones) y botón atrás |
-| `lib/screens/catalogo_servicios.dart` | Cristhian | Migración de `ScreenServicios`: lista, filtro y ficha técnica |
+| `lib/screens/catalogo_servicios.dart` | Cristhian | Migración de `ScreenServicios`: lista y ficha técnica |
 | `lib/screens/cotizador_servicios.dart` | Richy | Migración de `ScreenPrecios`: checkboxes, combo ≥3 con 10% y Limpiar |
 | `lib/screens/horarios_atencion.dart` | Beymar | Migración de `ScreenHorarios`: día, ingreso, servicio y hora de entrega |
-| `lib/screens/lista_clientes.dart` | Richy | `ListView.builder` desde `Cliente.listaRAM` + filtro por CI |
+| `lib/screens/lista_clientes.dart` | Richy | `ListView.builder` desde `Cliente.listaRAM` |
 | `lib/screens/formulario_cliente.dart` | Damaris | `Form` con validaciones y guardado en RAM |
-| `lib/screens/lista_vehiculos.dart` | Beymar | `ListView.builder` desde `Vehiculo.listaRAM` + filtro por placa |
-| `lib/screens/formulario_vehiculo.dart` | Limbert | `Form` con Dropdown de dueños en RAM y vínculo por CI |
+| `lib/screens/lista_vehiculos.dart` | Beymar | `ListView.builder` desde `Vehiculo.listaRAM` |
+| `lib/screens/formulario_vehiculo.dart` | Limbert | `Form` validado con Dropdown de dueños en RAM y vínculo por CI |
 
 ## Rutas nombradas
 

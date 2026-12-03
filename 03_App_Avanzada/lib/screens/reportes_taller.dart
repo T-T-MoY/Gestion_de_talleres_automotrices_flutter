@@ -1,5 +1,3 @@
-// PARTE DE: Cristhian — Maqueta UI de ReportesTaller (avance visual con datos en RAM).
-
 import 'package:flutter/material.dart';
 
 const Color _apexNavy = Color(0xFF182230);
@@ -54,7 +52,7 @@ class ReportesTaller extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // 1. Tarjeta principal de ingresos totales en RAM
+            // 1. Tarjeta principal de ingresos
             Container(
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
@@ -84,7 +82,7 @@ class ReportesTaller extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'INGRESOS DE EJEMPLO EN RAM',
+                        'INGRESOS DEL TALLER',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -222,18 +220,6 @@ class ReportesTaller extends StatelessWidget {
             ),
 
             const SizedBox(height: 20),
-
-            // Pie de pantalla
-            const Text(
-              'Vista Previa Reportes (Avance Visual)',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: _grisTexto,
-              ),
-            ),
-            const SizedBox(height: 8),
           ],
         ),
       ),
@@ -266,10 +252,7 @@ class _BarraServicio extends StatelessWidget {
             Container(
               width: 10,
               height: 10,
-              decoration: BoxDecoration(
-                color: color,
-                shape: BoxShape.circle,
-              ),
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
             ),
             const SizedBox(width: 8),
             Expanded(

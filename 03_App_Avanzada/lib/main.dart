@@ -1,6 +1,3 @@
-// PARTE DE: Limbert — TODO: mantener el esqueleto de rutas y el tema en blanco y negro.
-// Esqueleto inicial con rutas (PARTE DE: Limbert).
-
 import 'package:flutter/material.dart';
 
 import 'screens/citas_taller.dart';
@@ -10,6 +7,11 @@ import 'screens/modulos_intermedia.dart';
 import 'screens/presupuesto_orden.dart';
 import 'screens/reportes_taller.dart';
 import 'screens/simulador_reparacion.dart';
+
+const Color _apexNavy = Color(0xFF182230);
+const Color _apexRed = Color(0xFFD9381E);
+const Color _apexGreen = Color(0xFF15803D);
+const Color _apexBackground = Color(0xFFF7F8FA);
 
 /// Sin indicador de estirado/brillo y sin rebote elástico al llegar al final.
 class SinEfectoScroll extends MaterialScrollBehavior {
@@ -46,35 +48,48 @@ class ApexAutoCareAvanzadaApp extends StatelessWidget {
       scrollBehavior: const SinEfectoScroll(),
       theme: ThemeData(
         useMaterial3: true,
-        scaffoldBackgroundColor: Colors.white,
-        colorScheme: const ColorScheme.light(
-          primary: Colors.black,
+        scaffoldBackgroundColor: _apexBackground,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: _apexNavy,
+          primary: _apexNavy,
+          secondary: _apexRed,
+          tertiary: _apexGreen,
           onPrimary: Colors.white,
-          secondary: Colors.black,
           onSecondary: Colors.white,
           surface: Colors.white,
-          onSurface: Colors.black,
         ),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.white,
-          foregroundColor: Colors.black,
-          surfaceTintColor: Colors.white,
+          backgroundColor: _apexNavy,
+          foregroundColor: Colors.white,
+          surfaceTintColor: _apexNavy,
           elevation: 0,
           scrolledUnderElevation: 0,
           centerTitle: true,
-          iconTheme: IconThemeData(color: Colors.black),
+          iconTheme: IconThemeData(color: Colors.white),
           titleTextStyle: TextStyle(
-            color: Colors.black,
+            color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.w600,
           ),
         ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _apexRed,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
-            foregroundColor: Colors.black,
+            foregroundColor: _apexNavy,
             backgroundColor: Colors.white,
-            side: const BorderSide(color: Colors.black),
-            shape: const RoundedRectangleBorder(),
+            side: const BorderSide(color: _apexNavy),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
         ),
       ),

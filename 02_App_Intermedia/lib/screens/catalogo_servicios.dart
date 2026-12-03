@@ -1,4 +1,4 @@
-// PARTE DE: Cristhian — TODO: CatalogoServicios con 10 servicios, buscador y ficha técnica.
+// PARTE DE: Cristhian — CatalogoServicios con ficha técnica por servicio.
 
 import 'package:flutter/material.dart';
 
@@ -19,8 +19,6 @@ class CatalogoServicios extends StatefulWidget {
 }
 
 class _CatalogoServiciosState extends State<CatalogoServicios> {
-  final TextEditingController _filtroController = TextEditingController();
-  String _textoBusqueda = '';
   late Servicio _servicioSeleccionado;
 
   @override
@@ -30,25 +28,8 @@ class _CatalogoServiciosState extends State<CatalogoServicios> {
   }
 
   @override
-  void dispose() {
-    _filtroController.dispose();
-    super.dispose();
-  }
-
-  List<Servicio> get _serviciosFiltrados {
-    if (_textoBusqueda.trim().isEmpty) {
-      return Servicio.listaRAM;
-    }
-    final consulta = _textoBusqueda.toLowerCase();
-    return Servicio.listaRAM.where((s) {
-      return s.nombre.toLowerCase().contains(consulta) ||
-          s.categoria.toLowerCase().contains(consulta);
-    }).toList();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final filtrados = _serviciosFiltrados;
+    final servicios = Servicio.listaRAM;
     final total = Servicio.listaRAM.length;
 
     return Scaffold(
@@ -83,7 +64,10 @@ class _CatalogoServiciosState extends State<CatalogoServicios> {
             padding: const EdgeInsets.only(right: 12),
             child: Center(
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(20),
@@ -114,61 +98,15 @@ class _CatalogoServiciosState extends State<CatalogoServicios> {
       ),
       body: Column(
         children: [
-          // Buscador
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: TextField(
-              controller: _filtroController,
-              onChanged: (valor) {
-                setState(() {
-                  _textoBusqueda = valor;
-                });
-              },
-              decoration: InputDecoration(
-                hintText: 'Filtrar servicio o categoría...',
-                hintStyle: const TextStyle(fontSize: 14, color: _grisTexto),
-                prefixIcon: const Icon(Icons.search, color: _grisTexto),
-                suffixIcon: _textoBusqueda.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.close, color: _grisTexto),
-                        onPressed: () {
-                          _filtroController.clear();
-                          setState(() {
-                            _textoBusqueda = '';
-                          });
-                        },
-                      )
-                    : null,
-                filled: true,
-                fillColor: Colors.white,
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: _grisBorde),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: _grisBorde),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: _apexNavy, width: 1.5),
-                ),
-              ),
-            ),
-          ),
-
           // Contador de resultados
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
             child: Row(
               children: [
-                const Icon(Icons.tune, size: 12, color: _grisTexto),
+                const Icon(Icons.build_outlined, size: 12, color: _grisTexto),
                 const SizedBox(width: 5),
                 Text(
-                  filtrados.length == total
-                      ? '$total servicios disponibles'
-                      : 'Mostrando ${filtrados.length} de $total servicios',
+                  '$total servicios disponibles',
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -181,19 +119,19 @@ class _CatalogoServiciosState extends State<CatalogoServicios> {
 
           // Lista
           Expanded(
-            child: filtrados.isEmpty
+            child: servicios.isEmpty
                 ? Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          Icons.search_off,
+                          Icons.build_outlined,
                           size: 56,
                           color: _grisTexto.withValues(alpha: 0.4),
                         ),
                         const SizedBox(height: 12),
                         const Text(
-                          'No se encontraron servicios',
+                          'No hay servicios disponibles',
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
@@ -202,7 +140,7 @@ class _CatalogoServiciosState extends State<CatalogoServicios> {
                         ),
                         const SizedBox(height: 4),
                         const Text(
-                          'Prueba con otro nombre o categoría.',
+                          'Los servicios aparecerán aquí cuando se carguen.',
                           style: TextStyle(fontSize: 13, color: _grisTexto),
                         ),
                       ],
@@ -213,9 +151,9 @@ class _CatalogoServiciosState extends State<CatalogoServicios> {
                       horizontal: 16,
                       vertical: 4,
                     ),
-                    itemCount: filtrados.length,
+                    itemCount: servicios.length,
                     itemBuilder: (context, index) {
-                      final servicio = filtrados[index];
+                      final servicio = servicios[index];
                       final estaSeleccionado =
                           servicio.nombre == _servicioSeleccionado.nombre;
 
@@ -271,8 +209,9 @@ class _CatalogoServiciosState extends State<CatalogoServicios> {
                                           color: _apexNavy.withValues(
                                             alpha: 0.07,
                                           ),
-                                          borderRadius:
-                                              BorderRadius.circular(20),
+                                          borderRadius: BorderRadius.circular(
+                                            20,
+                                          ),
                                         ),
                                         child: Text(
                                           servicio.categoria,
@@ -358,10 +297,7 @@ class _CatalogoServiciosState extends State<CatalogoServicios> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: const Color(0xFFD1D5DB),
-                width: 1.2,
-              ),
+              border: Border.all(color: const Color(0xFFD1D5DB), width: 1.2),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.05),
@@ -429,11 +365,7 @@ class _CatalogoServiciosState extends State<CatalogoServicios> {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    const Icon(
-                      Icons.schedule,
-                      size: 14,
-                      color: _grisTexto,
-                    ),
+                    const Icon(Icons.schedule, size: 14, color: _grisTexto),
                     const SizedBox(width: 4),
                     Text(
                       'Duración estimada: ${_servicioSeleccionado.minutos} min',
@@ -499,14 +431,6 @@ class _CatalogoServiciosState extends State<CatalogoServicios> {
                   ),
                 ),
               ],
-            ),
-          ),
-
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              '${Servicio.listaRAM.length} servicios migrados desde ScreenServicios',
-              style: const TextStyle(fontSize: 11, color: _grisTexto),
             ),
           ),
         ],

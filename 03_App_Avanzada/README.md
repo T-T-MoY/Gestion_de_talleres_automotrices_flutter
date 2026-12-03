@@ -1,17 +1,14 @@
 # Apex Auto Care — App Avanzada (`app_avanzada`)
 
-Esqueleto ejecutable de la **App Avanzada** del Proyecto Final de *Programación de
+Prototipo visual de la **App Avanzada** del Proyecto Final de *Programación de
 Dispositivos Móviles I* (Grupo 15). Tema: **Gestión de talleres automotrices**, marca
 **Apex Auto Care**.
 
-Esta entrega es solo **estructura, navegación y pantallas con texto genérico**: no hay
-lógica de negocio ni diseño visual. El estilo es deliberadamente **blanco y negro**
-(fondo blanco, texto negro, botones con borde negro), sin íconos, tarjetas, sombras,
-animaciones ni barra de navegación inferior. **El diseño y la lógica los completa el
-equipo después**, cada integrante en su archivo.
+Incluye una maqueta visual con navegación, búsqueda de citas, inventario, presupuesto,
+seguimiento de reparaciones y reportes. Los valores son de muestra y los cambios no se
+conservan al cerrar la aplicación.
 
-Funciona **sin conexión a internet y sin base de datos**: los datos se guardarán en
-listas en memoria (RAM) dentro de `lib/models/`.
+La maqueta funciona sin conexión a internet ni base de datos.
 
 ## Requisitos
 
@@ -47,8 +44,12 @@ flutter analyze
 │   │   ├── presupuesto_orden.dart
 │   │   ├── inventario_repuestos.dart
 │   │   ├── simulador_reparacion.dart
-│   │   └── reportes_taller.dart
+│   │   ├── reportes_taller.dart
+│   │   └── modulos_intermedia.dart
 │   └── main.dart
+├── test/
+│   └── screens/
+│       └── citas_taller_test.dart
 ├── pubspec.yaml
 ├── pubspec.lock
 └── README.md
@@ -59,11 +60,11 @@ flutter analyze
 | Archivo | Integrante | Contenido a completar |
 | --- | --- | --- |
 | `lib/main.dart` | Limbert | Tema blanco y negro, `SinEfectoScroll` y rutas nombradas |
-| `lib/models/cita.dart` | Beymar | 3 citas de ejemplo en RAM |
-| `lib/models/repuesto.dart` | Damaris | 4 repuestos de ejemplo en RAM |
+| `lib/models/cita.dart` | Beymar | 3 citas de muestra |
+| `lib/models/repuesto.dart` | Damaris | 4 repuestos de muestra |
 | `lib/models/orden_trabajo.dart` | Limbert | Datos de la orden y etapas del simulador |
 | `lib/screens/inicio_avanzada.dart` | José Favio | 4 KPIs, tarjeta del auto en taller y botones de navegación |
-| `lib/screens/citas_taller.dart` | Beymar | Formulario de cita, validación de cupo y lista en RAM |
+| `lib/screens/citas_taller.dart` | Beymar | Agenda visual con búsqueda de citas |
 | `lib/screens/presupuesto_orden.dart` | Richy | Mano de obra + repuestos, descuento y total estimado |
 | `lib/screens/inventario_repuestos.dart` | Damaris | Stock con botones - / +, alerta de stock bajo y valorización |
 | `lib/screens/simulador_reparacion.dart` | Limbert | Etapas, barra de progreso y botón Avanzar etapa |

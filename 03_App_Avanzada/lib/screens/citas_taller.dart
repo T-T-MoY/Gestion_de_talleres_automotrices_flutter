@@ -4,7 +4,6 @@ import '../models/cita.dart';
 
 // PALETA DE COLORES
 const Color _apexNavy = Color(0xFF182230);
-const Color _apexNavyLight = Color(0xFF243449);
 const Color _apexOrange = Color(0xFFE23B20);
 const Color _apexGreen = Color(0xFF15803D);
 const Color _fondoSuave = Color(0xFFF4F5F7);
@@ -19,14 +18,37 @@ class CitasTaller extends StatefulWidget {
 }
 
 class _CitasTallerState extends State<CitasTaller> {
-  int _citaSeleccionada = 0;
+  final TextEditingController _busquedaController = TextEditingController();
+  String _busqueda = '';
+  Cita? _citaSeleccionada = Cita.listaRAM.isEmpty ? null : Cita.listaRAM.first;
+
+  List<Cita> get _citasFiltradas {
+    final consulta = _busqueda.trim().toLowerCase();
+    if (consulta.isEmpty) {
+      return Cita.listaRAM;
+    }
+
+    return Cita.listaRAM.where((cita) {
+      return cita.cliente.toLowerCase().contains(consulta) ||
+          cita.vehiculo.toLowerCase().contains(consulta) ||
+          cita.placa.toLowerCase().contains(consulta) ||
+          cita.servicio.toLowerCase().contains(consulta);
+    }).toList();
+  }
+
+  @override
+  void dispose() {
+    _busquedaController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final citas = Cita.listaRAM;
+    final citasFiltradas = _citasFiltradas;
 
-    final Cita? seleccionada = citas.isNotEmpty
-        ? citas[_citaSeleccionada.clamp(0, citas.length - 1)]
+    final Cita? seleccionada = citasFiltradas.contains(_citaSeleccionada)
+        ? _citaSeleccionada
         : null;
 
     final Cita? primeraCita = citas.isNotEmpty ? citas.first : null;
@@ -41,35 +63,10 @@ class _CitasTallerState extends State<CitasTaller> {
         surfaceTintColor: _apexNavy,
         elevation: 0,
         centerTitle: true,
-        leadingWidth: 86,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 10, top: 8, bottom: 8),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: () => Navigator.pop(context),
-            child: Container(
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.arrow_back_ios_new, size: 12, color: Colors.white),
-                  SizedBox(width: 4),
-                  Text(
-                    'Inicio',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+        leading: IconButton(
+          tooltip: 'Volver',
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.arrow_back_ios_new, size: 18),
         ),
         title: const Text(
           'Agendar y Ver Citas',
@@ -95,7 +92,7 @@ class _CitasTallerState extends State<CitasTaller> {
               children: [
                 const Expanded(
                   child: Text(
-                    'Citas de ejemplo en RAM:',
+                    'Próximas citas',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
@@ -104,7 +101,7 @@ class _CitasTallerState extends State<CitasTaller> {
                   ),
                 ),
                 Text(
-                  '(${citas.length})',
+                  '(${citasFiltradas.length})',
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -116,21 +113,24 @@ class _CitasTallerState extends State<CitasTaller> {
 
             const SizedBox(height: 10),
 
-            // LISTA DE CITAS
+            _campoBusqueda(),
+
+            const SizedBox(height: 10),
+
             if (citas.isEmpty)
               _sinCitas()
+            else if (citasFiltradas.isEmpty)
+              _sinResultados()
             else
-              ...List.generate(citas.length, (index) {
-                final cita = citas[index];
-
+              ...citasFiltradas.map((cita) {
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: _tarjetaCita(
                     cita,
-                    seleccionada: _citaSeleccionada == index,
+                    seleccionada: _citaSeleccionada == cita,
                     onTap: () {
                       setState(() {
-                        _citaSeleccionada = index;
+                        _citaSeleccionada = cita;
                       });
                     },
                   ),
@@ -176,13 +176,49 @@ class _CitasTallerState extends State<CitasTaller> {
             ),
 
             const SizedBox(height: 12),
-
-            const Text(
-              'Datos de ejemplo almacenados en memoria RAM.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: _grisTexto, fontSize: 11),
-            ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _campoBusqueda() {
+    return TextField(
+      controller: _busquedaController,
+      onChanged: (valor) {
+        setState(() {
+          _busqueda = valor;
+        });
+      },
+      decoration: InputDecoration(
+        hintText: 'Buscar por cliente, vehículo o placa',
+        prefixIcon: const Icon(Icons.search, color: _grisTexto),
+        suffixIcon: _busqueda.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Limpiar búsqueda',
+                onPressed: () {
+                  _busquedaController.clear();
+                  setState(() {
+                    _busqueda = '';
+                  });
+                },
+                icon: const Icon(Icons.close, color: _grisTexto),
+              ),
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(vertical: 12),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: _grisBorde),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: _grisBorde),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: _apexNavy, width: 1.4),
         ),
       ),
     );
@@ -201,7 +237,7 @@ class _CitasTallerState extends State<CitasTaller> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Nueva cita (Datos precargados)',
+            'Agendar una cita',
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w800,
@@ -213,7 +249,7 @@ class _CitasTallerState extends State<CitasTaller> {
 
           if (cita == null) ...[
             const Text(
-              'No hay citas disponibles en RAM.',
+              'No hay horarios disponibles por ahora.',
               style: TextStyle(color: _grisTexto),
             ),
           ] else ...[
@@ -241,7 +277,7 @@ class _CitasTallerState extends State<CitasTaller> {
                 SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Datos precargados disponibles',
+                    'Horario disponible',
                     style: TextStyle(
                       color: _apexGreen,
                       fontSize: 13,
@@ -254,33 +290,27 @@ class _CitasTallerState extends State<CitasTaller> {
 
             const SizedBox(height: 12),
 
-            // BOTON DE REGISTRO VISUAL
-            SizedBox(
+            Container(
               width: double.infinity,
               height: 50,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Las citas de ejemplo ya están cargadas en RAM.',
-                      ),
+              decoration: BoxDecoration(
+                color: _apexNavy,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.add, size: 19, color: Colors.white),
+                  SizedBox(width: 8),
+                  Text(
+                    'Registrar cita',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
                     ),
-                  );
-                },
-                icon: const Icon(Icons.add, size: 19),
-                label: const Text(
-                  'Registrar Cita en RAM',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _apexNavy,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(11),
                   ),
-                ),
+                ],
               ),
             ),
           ],
@@ -432,6 +462,28 @@ class _CitasTallerState extends State<CitasTaller> {
           Text(
             'No hay citas registradas',
             style: TextStyle(fontWeight: FontWeight.w700, color: _apexNavy),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sinResultados() {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _grisBorde),
+      ),
+      child: const Column(
+        children: [
+          Icon(Icons.search_off, size: 32, color: _grisTexto),
+          SizedBox(height: 8),
+          Text(
+            'No encontramos citas con esos datos.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontWeight: FontWeight.w600, color: _apexNavy),
           ),
         ],
       ),

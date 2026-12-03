@@ -127,7 +127,7 @@ class _CotizadorServiciosState extends State<CotizadorServicios> {
                       border: Border.all(color: _grisBorde),
                     ),
                     child: const Text(
-                      'No hay servicios cargados en RAM.',
+                      'No hay servicios disponibles en este momento.',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 13, color: _grisTexto),
                     ),

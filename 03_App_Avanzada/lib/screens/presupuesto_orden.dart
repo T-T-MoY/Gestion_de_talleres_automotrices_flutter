@@ -1,5 +1,3 @@
-// PARTE DE: Richy — Maqueta UI de PresupuestoOrden (avance visual con datos en RAM y ruta hacia SimuladorReparacion).
-
 import 'package:flutter/material.dart';
 
 const Color _apexNavy = Color(0xFF182230);
@@ -79,7 +77,7 @@ class PresupuestoOrden extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'ORDEN EJEMPLO #014 • CLIENTE FRECUENTE',
+                    'ORDEN #014 • CLIENTE FRECUENTE',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
@@ -119,9 +117,9 @@ class PresupuestoOrden extends StatelessWidget {
 
             const SizedBox(height: 14),
 
-            // 3. Repuestos utilizados (Vista UI)
+            // 3. Repuestos
             const Text(
-              'Repuestos utilizados (Vista UI):',
+              'Repuestos:',
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -169,7 +167,7 @@ class PresupuestoOrden extends StatelessWidget {
 
             const SizedBox(height: 18),
 
-            // 5. Tarjeta oscura de total estimado en RAM
+            // 5. Total estimado
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
               decoration: BoxDecoration(
@@ -211,7 +209,7 @@ class PresupuestoOrden extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Total estimado en RAM',
+                    'Total estimado',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
@@ -241,10 +239,7 @@ class PresupuestoOrden extends StatelessWidget {
                 children: [
                   Text(
                     'Aprobar e Iniciar Reparación',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                   ),
                   SizedBox(width: 6),
                   Icon(Icons.chevron_right, size: 20),
@@ -259,10 +254,7 @@ class PresupuestoOrden extends StatelessWidget {
 }
 
 class _ItemPresupuestoVisual extends StatelessWidget {
-  const _ItemPresupuestoVisual({
-    required this.titulo,
-    required this.monto,
-  });
+  const _ItemPresupuestoVisual({required this.titulo, required this.monto});
 
   final String titulo;
   final String monto;

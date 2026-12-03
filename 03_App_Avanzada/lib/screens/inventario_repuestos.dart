@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/repuesto.dart';
 
 const Color _apexNavy = Color(0xFF182230);
@@ -12,12 +13,10 @@ class InventarioRepuestos extends StatefulWidget {
   const InventarioRepuestos({super.key});
 
   @override
-  State<InventarioRepuestos> createState() =>
-      _InventarioRepuestosState();
+  State<InventarioRepuestos> createState() => _InventarioRepuestosState();
 }
 
-class _InventarioRepuestosState
-    extends State<InventarioRepuestos> {
+class _InventarioRepuestosState extends State<InventarioRepuestos> {
   void _aumentarStock(Repuesto repuesto) {
     setState(() {
       repuesto.stock++;
@@ -65,10 +64,7 @@ class _InventarioRepuestosState
           Text(
             titulo,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: _grisTexto,
-              fontSize: 11,
-            ),
+            style: const TextStyle(color: _grisTexto, fontSize: 11),
           ),
         ],
       ),
@@ -89,9 +85,7 @@ class _InventarioRepuestosState
           padding: EdgeInsets.zero,
           foregroundColor: color,
           disabledForegroundColor: Colors.grey,
-          side: BorderSide(
-            color: accion == null ? _grisBorde : color,
-          ),
+          side: BorderSide(color: accion == null ? _grisBorde : color),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
@@ -108,8 +102,8 @@ class _InventarioRepuestosState
     final String estadoTexto = repuesto.stock == 0
         ? 'SIN STOCK'
         : alerta
-            ? 'STOCK BAJO'
-            : 'DISPONIBLE';
+        ? 'STOCK BAJO'
+        : 'DISPONIBLE';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -135,10 +129,7 @@ class _InventarioRepuestosState
                   color: _apexBackground,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
-                  Icons.build_outlined,
-                  color: _apexNavy,
-                ),
+                child: const Icon(Icons.build_outlined, color: _apexNavy),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -156,10 +147,7 @@ class _InventarioRepuestosState
                     const SizedBox(height: 5),
                     Text(
                       '${_moneda(repuesto.precio)} / unidad',
-                      style: const TextStyle(
-                        color: _grisTexto,
-                        fontSize: 13,
-                      ),
+                      style: const TextStyle(color: _grisTexto, fontSize: 13),
                     ),
                     const SizedBox(height: 8),
                     Container(
@@ -195,10 +183,7 @@ class _InventarioRepuestosState
               const Expanded(
                 child: Text(
                   'Stock actual',
-                  style: TextStyle(
-                    color: _grisTexto,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: _grisTexto, fontSize: 13),
                 ),
               ),
               _botonStock(
@@ -239,10 +224,7 @@ class _InventarioRepuestosState
                 const Expanded(
                   child: Text(
                     'Valor en inventario',
-                    style: TextStyle(
-                      color: _grisTexto,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: _grisTexto, fontSize: 12),
                   ),
                 ),
                 Text(
@@ -267,9 +249,7 @@ class _InventarioRepuestosState
 
     return Scaffold(
       backgroundColor: _apexBackground,
-      appBar: AppBar(
-        title: const Text('Inventario de Repuestos'),
-      ),
+      appBar: AppBar(title: const Text('Inventario de Repuestos')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -316,10 +296,7 @@ class _InventarioRepuestosState
                   const SizedBox(height: 6),
                   const Text(
                     'Valor actual del inventario del taller',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: Colors.white70, fontSize: 12),
                   ),
                 ],
               ),
@@ -366,15 +343,13 @@ class _InventarioRepuestosState
                 ),
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.warning_amber_rounded,
-                      color: _apexRed,
-                    ),
+                    const Icon(Icons.warning_amber_rounded, color: _apexRed),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Hay $totalAlertas repuesto(s) '
-                        'con stock de 3 unidades o menos.',
+                        'Hay $totalAlertas '
+                        '${totalAlertas == 1 ? 'repuesto' : 'repuestos'} '
+                        'con 3 unidades o menos.',
                         style: const TextStyle(
                           color: _apexRed,
                           fontWeight: FontWeight.w600,
@@ -395,19 +370,7 @@ class _InventarioRepuestosState
               ),
             ),
             const SizedBox(height: 14),
-            ...Repuesto.listaRAM.map(
-              (repuesto) => _tarjetaRepuesto(repuesto),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Los cambios se almacenan temporalmente '
-              'en memoria RAM.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: _grisTexto,
-                fontSize: 12,
-              ),
-            ),
+            ...Repuesto.listaRAM.map((repuesto) => _tarjetaRepuesto(repuesto)),
             const SizedBox(height: 16),
           ],
         ),

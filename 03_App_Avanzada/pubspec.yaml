@@ -1,5 +1,5 @@
 name: app_avanzada
-description: "App Avanzada — Apex Auto Care (Grupo 15): esqueleto navegable en blanco y negro, offline y sin base de datos."
+description: "Prototipo visual de Apex Auto Care para la gestión de talleres automotrices."
 publish_to: 'none'
 version: 0.1.0+1
 

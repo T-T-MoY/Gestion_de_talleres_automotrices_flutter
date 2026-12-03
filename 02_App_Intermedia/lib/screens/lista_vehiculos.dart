@@ -1,4 +1,4 @@
-// PARTE DE: Beymar — ListaVehiculos: ListView.builder desde Vehiculo.listaRAM + filtro por placa.
+// PARTE DE: Beymar — ListaVehiculos: ListView.builder desde Vehiculo.listaRAM.
 
 import 'package:flutter/material.dart';
 
@@ -20,25 +20,6 @@ class ListaVehiculos extends StatefulWidget {
 }
 
 class _ListaVehiculosState extends State<ListaVehiculos> {
-  final TextEditingController _busquedaController = TextEditingController();
-  String _consulta = '';
-
-  @override
-  void dispose() {
-    _busquedaController.dispose();
-    super.dispose();
-  }
-
-  List<Vehiculo> get _vehiculosFiltrados {
-    final texto = _consulta.trim().toLowerCase();
-    if (texto.isEmpty) {
-      return Vehiculo.listaRAM;
-    }
-    return Vehiculo.listaRAM
-        .where((vehiculo) => vehiculo.placa.toLowerCase().contains(texto))
-        .toList();
-  }
-
   Future<void> _abrirNuevoVehiculo() async {
     await Navigator.pushNamed(context, '/nuevo-vehiculo');
     if (mounted) {
@@ -82,48 +63,6 @@ class _ListaVehiculosState extends State<ListaVehiculos> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buscador() {
-    return TextField(
-      controller: _busquedaController,
-      onChanged: (valor) {
-        setState(() {
-          _consulta = valor;
-        });
-      },
-      decoration: InputDecoration(
-        hintText: 'Buscar vehículo por placa...',
-        hintStyle: const TextStyle(fontSize: 14, color: _grisTexto),
-        prefixIcon: const Icon(Icons.search, color: _grisTexto),
-        suffixIcon: _consulta.isNotEmpty
-            ? IconButton(
-                icon: const Icon(Icons.close, color: _grisTexto),
-                onPressed: () {
-                  _busquedaController.clear();
-                  setState(() {
-                    _consulta = '';
-                  });
-                },
-              )
-            : null,
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(vertical: 12),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: _grisBorde),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: _grisBorde),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: _apexNavy, width: 1.5),
         ),
       ),
     );
@@ -217,7 +156,7 @@ class _ListaVehiculosState extends State<ListaVehiculos> {
     );
   }
 
-  Widget _estadoVacio({required int total}) {
+  Widget _estadoVacio() {
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 28),
@@ -225,15 +164,13 @@ class _ListaVehiculosState extends State<ListaVehiculos> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              total == 0 ? Icons.directions_car_outlined : Icons.search_off,
+              Icons.directions_car_outlined,
               size: 52,
               color: _grisTexto.withValues(alpha: 0.45),
             ),
             const SizedBox(height: 12),
             Text(
-              total == 0
-                  ? 'No hay vehículos en RAM'
-                  : 'No se encontró esa placa',
+              'Aún no hay vehículos registrados',
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 15,
@@ -243,9 +180,7 @@ class _ListaVehiculosState extends State<ListaVehiculos> {
             ),
             const SizedBox(height: 6),
             Text(
-              total == 0
-                  ? 'Registra un nuevo vehículo con el botón inferior.'
-                  : 'Prueba con otra placa o limpia la búsqueda.',
+              'Registra un vehículo para asociarlo con su dueño.',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 13, color: _grisTexto),
             ),
@@ -258,7 +193,6 @@ class _ListaVehiculosState extends State<ListaVehiculos> {
   @override
   Widget build(BuildContext context) {
     final int total = Vehiculo.listaRAM.length;
-    final List<Vehiculo> filtrados = _vehiculosFiltrados;
 
     return Scaffold(
       backgroundColor: _apexBackground,
@@ -269,21 +203,17 @@ class _ListaVehiculosState extends State<ListaVehiculos> {
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-            child: _buscador(),
-          ),
           Expanded(
-            child: filtrados.isEmpty
-                ? _estadoVacio(total: total)
+            child: total == 0
+                ? _estadoVacio()
                 : ListView.builder(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
                       vertical: 4,
                     ),
-                    itemCount: filtrados.length,
+                    itemCount: total,
                     itemBuilder: (context, index) {
-                      return _tarjetaVehiculo(filtrados[index]);
+                      return _tarjetaVehiculo(Vehiculo.listaRAM[index]);
                     },
                   ),
           ),
@@ -315,8 +245,7 @@ class _ListaVehiculosState extends State<ListaVehiculos> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'ListView.builder conectado a Vehiculo.listaRAM '
-                  '($total en RAM)',
+                  '$total ${total == 1 ? 'vehículo registrado' : 'vehículos registrados'}',
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: 11, color: _grisTexto),
                 ),
