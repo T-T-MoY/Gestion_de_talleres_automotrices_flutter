@@ -39,7 +39,7 @@ class _FormularioClienteState extends State<FormularioCliente> {
 
     return null;
   }
-
+  
   String? _validarCI(String? valor) {
     final ci = valor?.trim() ?? '';
 
