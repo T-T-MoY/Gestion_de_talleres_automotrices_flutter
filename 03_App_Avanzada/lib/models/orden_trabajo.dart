@@ -7,14 +7,19 @@ class OrdenTrabajo {
     required this.placa,
     required this.etapa,
     required this.total,
-  });
+    List<String>? repuestosUsados,
+  }) : assert(etapa >= 1 && etapa <= 4, 'La etapa debe estar entre 1 y 4.'),
+       repuestosUsados = repuestosUsados ?? [];
 
-  int id;
+  String id;
   String placa;
 
   /// Etapa actual de la reparación (1 a 4).
   int etapa;
   double total;
+
+  /// Nombres de los repuestos que se descontarán del inventario.
+  List<String> repuestosUsados;
 
   /// Lista en memoria (RAM). Se llena desde el simulador de reparación.
   static final List<OrdenTrabajo> listaRAM = [];
