@@ -1,4 +1,4 @@
-// PARTE DE: Richy — ListaClientes: ListView.builder conectado a Cliente.listaRAM.
+// PARTE DE: Richy — ListaClientes: búsqueda por nombre/CI y alta de clientes.
 
 import 'package:flutter/material.dart';
 
@@ -18,17 +18,71 @@ class ListaClientes extends StatefulWidget {
 }
 
 class _ListaClientesState extends State<ListaClientes> {
+  final TextEditingController _busquedaController = TextEditingController();
+  String _busqueda = '';
+
+  @override
+  void dispose() {
+    _busquedaController.dispose();
+    super.dispose();
+  }
+
   Future<void> _abrirNuevoCliente() async {
-    await Navigator.pushNamed(context, '/nuevo-cliente');
-    if (mounted) {
-      setState(() {});
+    final registrado = await Navigator.pushNamed<bool>(
+      context,
+      '/nuevo-cliente',
+    );
+    if (!mounted) {
+      return;
     }
+
+    setState(() {
+      // Refresca la lista y quita el filtro para que se vea el nuevo cliente.
+      if (registrado == true) {
+        _busquedaController.clear();
+        _busqueda = '';
+      }
+    });
+  }
+
+  /// Clientes de [Cliente.listaRAM] filtrados por nombre o CI.
+  List<Cliente> get _clientesFiltrados {
+    final consulta = _normalizar(_busqueda.trim());
+    if (consulta.isEmpty) {
+      return Cliente.listaRAM;
+    }
+
+    return Cliente.listaRAM.where((cliente) {
+      return _normalizar(cliente.nombre).contains(consulta) ||
+          cliente.ci.contains(consulta);
+    }).toList();
+  }
+
+  /// Minúsculas y sin tildes, para que "lucia" encuentre a "Lucía".
+  String _normalizar(String texto) {
+    const acentos = 'áéíóúüñ';
+    const sinAcentos = 'aeiouun';
+    var resultado = texto.toLowerCase();
+
+    for (var i = 0; i < acentos.length; i++) {
+      resultado = resultado.replaceAll(acentos[i], sinAcentos[i]);
+    }
+
+    return resultado;
+  }
+
+  void _limpiarBusqueda() {
+    _busquedaController.clear();
+    setState(() {
+      _busqueda = '';
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final clientes = _clientesFiltrados;
     final total = Cliente.listaRAM.length;
-    final clientes = Cliente.listaRAM;
+    final buscando = _busqueda.trim().isNotEmpty;
 
     return Scaffold(
       backgroundColor: _apexBackground,
@@ -67,43 +121,63 @@ class _ListaClientesState extends State<ListaClientes> {
       ),
       body: Column(
         children: [
+          // Buscador por nombre o CI
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+            child: TextField(
+              controller: _busquedaController,
+              onChanged: (valor) {
+                setState(() {
+                  _busqueda = valor;
+                });
+              },
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: 'Buscar por nombre o CI',
+                hintStyle: const TextStyle(fontSize: 13, color: _grisTexto),
+                prefixIcon: const Icon(
+                  Icons.search,
+                  color: _grisTexto,
+                  size: 21,
+                ),
+                suffixIcon: buscando
+                    ? IconButton(
+                        tooltip: 'Limpiar búsqueda',
+                        onPressed: _limpiarBusqueda,
+                        icon: const Icon(
+                          Icons.close,
+                          size: 18,
+                          color: _grisTexto,
+                        ),
+                      )
+                    : null,
+                filled: true,
+                fillColor: Colors.white,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 14,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: _grisBorde),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: _grisBorde),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: _apexNavy, width: 1.5),
+                ),
+              ),
+            ),
+          ),
+
           // Lista de clientes
           Expanded(
             child: clientes.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 28),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.people_outline,
-                            size: 52,
-                            color: _grisTexto.withValues(alpha: 0.45),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Aún no hay clientes registrados',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: _apexNavy,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Registra un cliente para empezar.',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: _grisTexto,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
+                ? _estadoVacio(buscando: buscando)
                 : ListView.builder(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
@@ -194,7 +268,9 @@ class _ListaClientesState extends State<ListaClientes> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '$total ${total == 1 ? 'cliente registrado' : 'clientes registrados'}',
+                  buscando
+                      ? '${clientes.length} de $total ${total == 1 ? 'cliente' : 'clientes'}'
+                      : '$total ${total == 1 ? 'cliente registrado' : 'clientes registrados'}',
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: 11, color: _grisTexto),
                 ),
@@ -202,6 +278,44 @@ class _ListaClientesState extends State<ListaClientes> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _estadoVacio({required bool buscando}) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              buscando ? Icons.search_off_rounded : Icons.people_outline,
+              size: 52,
+              color: _grisTexto.withValues(alpha: 0.45),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              buscando
+                  ? 'No se encontraron clientes'
+                  : 'Aún no hay clientes registrados',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: _apexNavy,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              buscando
+                  ? 'Prueba con otro nombre o CI.'
+                  : 'Registra un cliente para empezar.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13, color: _grisTexto),
+            ),
+          ],
+        ),
       ),
     );
   }

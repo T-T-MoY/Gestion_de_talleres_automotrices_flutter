@@ -296,7 +296,7 @@ class _CotizadorServiciosState extends State<CotizadorServicios> {
                     ),
                   ),
                   child: const Text(
-                    'Limpiar selección',
+                    'Limpiar',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                   ),
                 ),
