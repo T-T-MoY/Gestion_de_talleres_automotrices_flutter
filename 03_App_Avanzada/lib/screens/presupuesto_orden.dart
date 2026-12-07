@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../models/cita.dart';
+
 const Color _apexNavy = Color(0xFF182230);
 const Color _apexNavyLight = Color(0xFF243449);
 const Color _apexRed = Color(0xFFD9381E);
@@ -13,6 +15,9 @@ class PresupuestoOrden extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final argumentos = ModalRoute.of(context)?.settings.arguments;
+    final cita = argumentos is Cita ? argumentos : null;
+
     return Scaffold(
       backgroundColor: _fondoSuave,
       appBar: AppBar(
@@ -73,27 +78,42 @@ class PresupuestoOrden extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: _apexGreen, width: 1.4),
               ),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'ORDEN #014 • CLIENTE FRECUENTE',
-                    style: TextStyle(
+                    cita == null
+                        ? 'ORDEN #014 • CLIENTE FRECUENTE'
+                        : 'CITA • ${cita.cliente}',
+                    style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.5,
                       color: _apexGreen,
                     ),
                   ),
-                  SizedBox(height: 4),
+                  const SizedBox(height: 4),
                   Text(
-                    'Toyota Corolla (4821-KLP)',
-                    style: TextStyle(
+                    cita == null
+                        ? 'Toyota Corolla (4821-KLP)'
+                        : '${cita.vehiculo} (${cita.placa})',
+                    style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
                       color: _apexNavy,
                     ),
                   ),
+                  if (cita != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Servicio: ${cita.servicio} • ${cita.hora}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: _grisTexto,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

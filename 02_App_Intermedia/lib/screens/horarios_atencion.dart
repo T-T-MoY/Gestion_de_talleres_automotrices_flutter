@@ -41,6 +41,9 @@ class _HorariosAtencionState extends State<HorariosAtencion> {
 
   bool _mostrarResultado = true;
 
+  /// Turnos registrados en memoria (RAM).
+  static final List<_Turno> _turnosRegistrados = [];
+
   @override
   void initState() {
     super.initState();
@@ -107,6 +110,29 @@ class _HorariosAtencionState extends State<HorariosAtencion> {
       _servicioSeleccionado = servicio;
       _mostrarResultado = false;
     });
+  }
+
+  void _registrarTurno() {
+    if (_esDomingo || _superaCierre) return;
+
+    setState(() {
+      _mostrarResultado = true;
+      _turnosRegistrados.add(
+        _Turno(
+          dia: _diaSeleccionado,
+          hora: _horaSeleccionada,
+          servicio: _servicioSeleccionado.nombre,
+          entrega: _horaEntrega,
+        ),
+      );
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Turno registrado correctamente'),
+        backgroundColor: _green,
+      ),
+    );
   }
 
   InputDecoration _decoracion(String hint) {
@@ -234,6 +260,30 @@ class _HorariosAtencionState extends State<HorariosAtencion> {
     );
   }
 
+  Widget _botonRegistrar() {
+    final habilitado = !_esDomingo && !_superaCierre;
+
+    return SizedBox(
+      height: 46,
+      child: ElevatedButton(
+        onPressed: habilitado ? _registrarTurno : null,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: _green,
+          disabledBackgroundColor: Colors.grey.shade400,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+        child: const Text(
+          'Registrar turno',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+        ),
+      ),
+    );
+  }
+
   Widget _tarjetaResultado() {
     final excede = _superaCierre;
 
@@ -247,7 +297,7 @@ class _HorariosAtencionState extends State<HorariosAtencion> {
       child: Column(
         children: [
           Text(
-            '${_horaEntrega} hrs.',
+            '$_horaEntrega hrs.',
             style: const TextStyle(
               fontSize: 29,
               fontWeight: FontWeight.w800,
@@ -327,6 +377,79 @@ class _HorariosAtencionState extends State<HorariosAtencion> {
           Text(
             'No hay atención durante este día.',
             style: TextStyle(color: _greyText, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tarjetaTurnos() {
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: const Color(0xFFE5E8EC)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'TURNOS REGISTRADOS (${_turnosRegistrados.length})',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: _navy,
+            ),
+          ),
+          const SizedBox(height: 9),
+          if (_turnosRegistrados.isEmpty)
+            const Text(
+              'Aún no hay turnos registrados.',
+              style: TextStyle(fontSize: 12, color: _greyText),
+            )
+          else
+            ..._turnosRegistrados.reversed.map(_filaTurno),
+        ],
+      ),
+    );
+  }
+
+  Widget _filaTurno(_Turno turno) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8F9FB),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: _border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${turno.dia} • ${turno.hora} hrs',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: _navy,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            turno.servicio,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11, color: _greyText),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Entrega estimada: ${turno.entrega} hrs',
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: _green,
+            ),
           ),
         ],
       ),
@@ -448,6 +571,9 @@ class _HorariosAtencionState extends State<HorariosAtencion> {
               const SizedBox(height: 14),
 
               _botonCalcular(),
+              const SizedBox(height: 10),
+
+              _botonRegistrar(),
               const SizedBox(height: 12),
 
               if (_esDomingo)
@@ -458,10 +584,27 @@ class _HorariosAtencionState extends State<HorariosAtencion> {
               const SizedBox(height: 12),
 
               _tarjetaJornada(),
+              const SizedBox(height: 12),
+
+              _tarjetaTurnos(),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+class _Turno {
+  _Turno({
+    required this.dia,
+    required this.hora,
+    required this.servicio,
+    required this.entrega,
+  });
+
+  final String dia;
+  final String hora;
+  final String servicio;
+  final String entrega;
 }
