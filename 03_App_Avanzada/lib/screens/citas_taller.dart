@@ -5,7 +5,6 @@ import '../models/cliente.dart';
 import '../models/servicio.dart';
 import '../models/vehiculo.dart';
 
-// PALETA DE COLORES
 const Color _apexNavy = Color(0xFF182230);
 const Color _apexOrange = Color(0xFFE23B20);
 const Color _apexGreen = Color(0xFF15803D);
@@ -13,7 +12,6 @@ const Color _fondoSuave = Color(0xFFF4F5F7);
 const Color _grisTexto = Color(0xFF68717D);
 const Color _grisBorde = Color(0xFFDDE1E6);
 
-// Reglas de horario del taller (las mismas de Horarios y Turnos).
 const List<String> _horasSemana = [
   '08:30',
   '10:00',
@@ -36,51 +34,32 @@ class _CitasTallerState extends State<CitasTaller> {
   final TextEditingController _busquedaController = TextEditingController();
   String _busqueda = '';
   Cita? _citaSeleccionada = Cita.listaRAM.isEmpty ? null : Cita.listaRAM.first;
-
-  Cliente? _clienteSeleccionado;
+  Cliente? _clienteSeleccionado = Cliente.listaRAM.isEmpty
+      ? null
+      : Cliente.listaRAM.first;
   Vehiculo? _vehiculoSeleccionado;
-  Servicio? _servicioSeleccionado;
-  late DateTime _fechaSeleccionada;
+  Servicio? _servicioSeleccionado = Servicio.listaRAM.isEmpty
+      ? null
+      : Servicio.listaRAM.first;
+  DateTime _fechaSeleccionada = _fechaInicial();
   String? _horaSeleccionada;
 
-  @override
-  void initState() {
-    super.initState();
-    _fechaSeleccionada = _proximaFechaHabil(DateTime.now());
-    _clienteSeleccionado = Cliente.listaRAM.isEmpty
-        ? null
-        : Cliente.listaRAM.first;
-    _servicioSeleccionado = Servicio.listaRAM.isEmpty
-        ? null
-        : Servicio.listaRAM.first;
-
-    final vehiculos = _vehiculosDelCliente;
-    _vehiculoSeleccionado = vehiculos.isEmpty ? null : vehiculos.first;
+  static DateTime _proximaFechaHabil(DateTime fecha) {
+    var dia = DateTime(fecha.year, fecha.month, fecha.day);
+    while (dia.weekday == DateTime.sunday) {
+      dia = dia.add(const Duration(days: 1));
+    }
+    return dia;
   }
 
-  List<Cita> get _citasFiltradas {
-    final consulta = _busqueda.trim().toLowerCase();
-    if (consulta.isEmpty) {
-      return Cita.listaRAM;
+  static DateTime _fechaInicial() {
+    final ahora = DateTime.now();
+    var fecha = DateTime(ahora.year, ahora.month, ahora.day);
+    final cierre = fecha.weekday == DateTime.saturday ? 13 * 60 : 18 * 60 + 30;
+    if (ahora.hour * 60 + ahora.minute >= cierre) {
+      fecha = fecha.add(const Duration(days: 1));
     }
-
-    return Cita.listaRAM.where((cita) {
-      return cita.cliente.toLowerCase().contains(consulta) ||
-          cita.vehiculo.toLowerCase().contains(consulta) ||
-          cita.placa.toLowerCase().contains(consulta) ||
-          cita.servicio.toLowerCase().contains(consulta);
-    }).toList();
-  }
-
-  List<Vehiculo> get _vehiculosDelCliente {
-    final cliente = _clienteSeleccionado;
-    if (cliente == null) {
-      return [];
-    }
-
-    return Vehiculo.listaRAM
-        .where((vehiculo) => vehiculo.ciDueno == cliente.ci)
-        .toList();
+    return _proximaFechaHabil(fecha);
   }
 
   bool get _esSabado => _fechaSeleccionada.weekday == DateTime.saturday;
@@ -88,9 +67,7 @@ class _CitasTallerState extends State<CitasTaller> {
   bool get _esDomingo => _fechaSeleccionada.weekday == DateTime.sunday;
 
   List<String> get _horasBase {
-    if (_esDomingo) {
-      return [];
-    }
+    if (_esDomingo) return [];
     return _esSabado ? _horasSabado : _horasSemana;
   }
 
@@ -98,12 +75,27 @@ class _CitasTallerState extends State<CitasTaller> {
 
   int get _duracionServicio => _servicioSeleccionado?.minutos ?? 0;
 
-  DateTime _proximaFechaHabil(DateTime fecha) {
-    var dia = DateTime(fecha.year, fecha.month, fecha.day);
-    while (dia.weekday == DateTime.sunday) {
-      dia = dia.add(const Duration(days: 1));
-    }
-    return dia;
+  List<Vehiculo> get _vehiculosDelCliente {
+    final cliente = _clienteSeleccionado;
+    if (cliente == null) return [];
+    return Vehiculo.listaRAM
+        .where((vehiculo) => vehiculo.ciDueno == cliente.ci)
+        .toList();
+  }
+
+  List<String> get _horariosDisponibles =>
+      _horasBase.where(_horarioDisponible).toList();
+
+  List<Cita> get _citasFiltradas {
+    final consulta = _busqueda.trim().toLowerCase();
+    if (consulta.isEmpty) return Cita.listaRAM;
+
+    return Cita.listaRAM.where((cita) {
+      return cita.cliente.toLowerCase().contains(consulta) ||
+          cita.vehiculo.toLowerCase().contains(consulta) ||
+          cita.placa.toLowerCase().contains(consulta) ||
+          cita.servicio.toLowerCase().contains(consulta);
+    }).toList();
   }
 
   String _formatearFecha(DateTime fecha) {
@@ -120,26 +112,33 @@ class _CitasTallerState extends State<CitasTaller> {
   String _aHora(int minutos) {
     final hora = (minutos ~/ 60) % 24;
     final minuto = minutos % 60;
-
     return '${hora.toString().padLeft(2, '0')}:'
         '${minuto.toString().padLeft(2, '0')}';
   }
 
   int _entregaMinutos(String hora) => _aMinutos(hora) + _duracionServicio;
 
-  bool _respetaCierre(String hora) => _entregaMinutos(hora) <= _cierreMinutos;
-
   bool _mismoDia(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
   bool _horarioOcupado(String hora) {
+    final horaSolicitada = int.tryParse(hora.split(':').first);
     return Cita.listaRAM.any(
-      (cita) => _mismoDia(cita.fecha, _fechaSeleccionada) && cita.hora == hora,
+      (cita) =>
+          _mismoDia(cita.fecha, _fechaSeleccionada) &&
+          int.tryParse(cita.hora.split(':').first) == horaSolicitada,
     );
   }
 
   bool _horarioDisponible(String hora) {
-    return !_esDomingo && _respetaCierre(hora) && !_horarioOcupado(hora);
+    final ahora = DateTime.now();
+    final esHoy = _mismoDia(_fechaSeleccionada, ahora);
+    final horaEnMinutos = _aMinutos(hora);
+    final ahoraEnMinutos = ahora.hour * 60 + ahora.minute;
+    return !_esDomingo &&
+        (!esHoy || horaEnMinutos > ahoraEnMinutos) &&
+        _entregaMinutos(hora) <= _cierreMinutos &&
+        !_horarioOcupado(hora);
   }
 
   Future<void> _elegirFecha() async {
@@ -155,10 +154,7 @@ class _CitasTallerState extends State<CitasTaller> {
       selectableDayPredicate: (dia) => dia.weekday != DateTime.sunday,
       helpText: 'Seleccionar fecha de la cita',
     );
-
-    if (fecha == null) {
-      return;
-    }
+    if (fecha == null) return;
 
     setState(() {
       _fechaSeleccionada = fecha;
@@ -167,10 +163,7 @@ class _CitasTallerState extends State<CitasTaller> {
   }
 
   void _cambiarCliente(Cliente? cliente) {
-    if (cliente == null) {
-      return;
-    }
-
+    if (cliente == null) return;
     setState(() {
       _clienteSeleccionado = cliente;
       final vehiculos = _vehiculosDelCliente;
@@ -179,16 +172,11 @@ class _CitasTallerState extends State<CitasTaller> {
   }
 
   void _cambiarVehiculo(Vehiculo? vehiculo) {
-    setState(() {
-      _vehiculoSeleccionado = vehiculo;
-    });
+    setState(() => _vehiculoSeleccionado = vehiculo);
   }
 
   void _cambiarServicio(Servicio? servicio) {
-    if (servicio == null) {
-      return;
-    }
-
+    if (servicio == null) return;
     setState(() {
       _servicioSeleccionado = servicio;
       if (_horaSeleccionada != null &&
@@ -208,27 +196,8 @@ class _CitasTallerState extends State<CitasTaller> {
       _mensaje('Seleccione cliente, vehículo y servicio.', esError: true);
       return;
     }
-
-    if (hora == null) {
+    if (hora == null || !_horarioDisponible(hora)) {
       _mensaje('Seleccione un horario disponible.', esError: true);
-      return;
-    }
-
-    if (_esDomingo) {
-      _mensaje('No se permiten citas los domingos.', esError: true);
-      return;
-    }
-
-    if (!_respetaCierre(hora)) {
-      _mensaje('La entrega supera el horario de cierre.', esError: true);
-      return;
-    }
-
-    if (_horarioOcupado(hora)) {
-      setState(() {
-        _horaSeleccionada = null;
-      });
-      _mensaje('Ese horario ya está ocupado.', esError: true);
       return;
     }
 
@@ -242,7 +211,6 @@ class _CitasTallerState extends State<CitasTaller> {
       hora: hora,
       estado: 'Confirmada',
     );
-
     Cita.listaRAM.add(cita);
     _busquedaController.clear();
     setState(() {
@@ -252,6 +220,13 @@ class _CitasTallerState extends State<CitasTaller> {
     });
     _mensaje('Cita registrada correctamente.');
   }
+
+  bool get _puedeRegistrar =>
+      _clienteSeleccionado != null &&
+      _vehiculoSeleccionado != null &&
+      _servicioSeleccionado != null &&
+      _horaSeleccionada != null &&
+      _horarioDisponible(_horaSeleccionada!);
 
   void _mensaje(String texto, {bool esError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -272,15 +247,12 @@ class _CitasTallerState extends State<CitasTaller> {
   Widget build(BuildContext context) {
     final citas = Cita.listaRAM;
     final citasFiltradas = _citasFiltradas;
-
-    final Cita? seleccionada = citasFiltradas.contains(_citaSeleccionada)
+    final seleccionada = citasFiltradas.contains(_citaSeleccionada)
         ? _citaSeleccionada
         : null;
 
     return Scaffold(
       backgroundColor: _fondoSuave,
-
-      // BARRA SUPERIOR
       appBar: AppBar(
         backgroundColor: _apexNavy,
         foregroundColor: Colors.white,
@@ -301,17 +273,12 @@ class _CitasTallerState extends State<CitasTaller> {
           ),
         ),
       ),
-
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
           children: [
-            // FORMULARIO DE NUEVA CITA
             _tarjetaNuevaCita(),
-
             const SizedBox(height: 16),
-
-            // TITULO DE CITAS
             Row(
               children: [
                 const Expanded(
@@ -334,49 +301,36 @@ class _CitasTallerState extends State<CitasTaller> {
                 ),
               ],
             ),
-
             const SizedBox(height: 10),
-
             _campoBusqueda(),
-
             const SizedBox(height: 10),
-
             if (citas.isEmpty)
               _sinCitas()
             else if (citasFiltradas.isEmpty)
               _sinResultados()
             else
-              ...citasFiltradas.map((cita) {
-                return Padding(
+              ...citasFiltradas.map(
+                (cita) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: _tarjetaCita(
                     cita,
                     seleccionada: _citaSeleccionada == cita,
-                    onTap: () {
-                      setState(() {
-                        _citaSeleccionada = cita;
-                      });
-                    },
+                    onTap: () => setState(() => _citaSeleccionada = cita),
                   ),
-                );
-              }),
-
+                ),
+              ),
             const SizedBox(height: 8),
-
-            // BOTON INFERIOR
             SizedBox(
               width: double.infinity,
               height: 58,
               child: ElevatedButton(
                 onPressed: seleccionada == null
                     ? null
-                    : () {
-                        Navigator.pushNamed(
-                          context,
-                          '/presupuesto',
-                          arguments: seleccionada,
-                        );
-                      },
+                    : () => Navigator.pushNamed(
+                        context,
+                        '/presupuesto',
+                        arguments: seleccionada,
+                      ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _apexOrange,
                   foregroundColor: Colors.white,
@@ -390,7 +344,7 @@ class _CitasTallerState extends State<CitasTaller> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      'Cotizar orden',
+                      'Cotizar Orden Seleccionada',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
@@ -402,7 +356,6 @@ class _CitasTallerState extends State<CitasTaller> {
                 ),
               ),
             ),
-
             const SizedBox(height: 12),
           ],
         ),
@@ -413,11 +366,7 @@ class _CitasTallerState extends State<CitasTaller> {
   Widget _campoBusqueda() {
     return TextField(
       controller: _busquedaController,
-      onChanged: (valor) {
-        setState(() {
-          _busqueda = valor;
-        });
-      },
+      onChanged: (valor) => setState(() => _busqueda = valor),
       decoration: InputDecoration(
         hintText: 'Buscar por cliente, vehículo o placa',
         prefixIcon: const Icon(Icons.search, color: _grisTexto),
@@ -427,9 +376,7 @@ class _CitasTallerState extends State<CitasTaller> {
                 tooltip: 'Limpiar búsqueda',
                 onPressed: () {
                   _busquedaController.clear();
-                  setState(() {
-                    _busqueda = '';
-                  });
+                  setState(() => _busqueda = '');
                 },
                 icon: const Icon(Icons.close, color: _grisTexto),
               ),
@@ -452,10 +399,7 @@ class _CitasTallerState extends State<CitasTaller> {
     );
   }
 
-  // TARJETA SUPERIOR
   Widget _tarjetaNuevaCita() {
-    final vehiculos = _vehiculosDelCliente;
-
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -474,93 +418,114 @@ class _CitasTallerState extends State<CitasTaller> {
               color: _apexNavy,
             ),
           ),
-
           const SizedBox(height: 12),
-
-          _campoCliente(),
-
-          const SizedBox(height: 10),
-
-          _campoVehiculo(vehiculos),
-
-          const SizedBox(height: 10),
-
-          _campoServicio(),
-
-          const SizedBox(height: 10),
-
-          _campoFecha(),
-
-          const SizedBox(height: 14),
-
-          const Text(
-            'Horarios disponibles',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: _grisTexto,
-            ),
+          _selector<Cliente>(
+            valor: _clienteSeleccionado,
+            etiqueta: 'Cliente',
+            icono: Icons.person_outline,
+            opciones: Cliente.listaRAM,
+            texto: (cliente) => cliente.nombre,
+            alCambiar: _cambiarCliente,
           ),
-
           const SizedBox(height: 8),
-
-          if (_esDomingo)
-            const Text(
-              'El taller no atiende los domingos.',
-              style: TextStyle(
-                color: _apexOrange,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            )
-          else
-            _horariosDisponibles(),
-
-          const SizedBox(height: 10),
-
+          _selector<Vehiculo>(
+            valor: _vehiculoSeleccionado,
+            etiqueta: 'Vehículo',
+            icono: Icons.directions_car_outlined,
+            opciones: _vehiculosDelCliente,
+            texto: (vehiculo) =>
+                '${vehiculo.marca} ${vehiculo.modelo} (${vehiculo.placa})',
+            alCambiar: _cambiarVehiculo,
+          ),
+          const SizedBox(height: 8),
+          _selector<Servicio>(
+            valor: _servicioSeleccionado,
+            etiqueta: 'Servicio',
+            icono: Icons.build_outlined,
+            opciones: Servicio.listaRAM,
+            texto: (servicio) => servicio.nombre,
+            alCambiar: _cambiarServicio,
+          ),
+          const SizedBox(height: 8),
           Row(
             children: [
-              const Icon(Icons.schedule, size: 16, color: _grisTexto),
-              const SizedBox(width: 6),
               Expanded(
-                child: Text(
-                  'Entrega estimada: '
-                  '${_horaSeleccionada == null ? '--:--' : _aHora(_entregaMinutos(_horaSeleccionada!))}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: _apexNavy,
+                child: OutlinedButton.icon(
+                  onPressed: _elegirFecha,
+                  icon: const Icon(Icons.calendar_today_outlined, size: 17),
+                  label: Text(_formatearFecha(_fechaSeleccionada)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  key: ValueKey(
+                    '${_fechaSeleccionada.year}-${_fechaSeleccionada.month}-'
+                    '${_fechaSeleccionada.day}-${_horaSeleccionada ?? 'none'}',
                   ),
+                  initialValue: _horaSeleccionada,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Hora',
+                    prefixIcon: Icon(Icons.schedule, size: 18),
+                    border: OutlineInputBorder(),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                  ),
+                  items: _horariosDisponibles
+                      .map(
+                        (hora) =>
+                            DropdownMenuItem(value: hora, child: Text(hora)),
+                      )
+                      .toList(),
+                  onChanged: _horariosDisponibles.isEmpty
+                      ? null
+                      : (hora) => setState(() => _horaSeleccionada = hora),
                 ),
               ),
             ],
           ),
-
-          const SizedBox(height: 12),
-
+          const SizedBox(height: 8),
+          Text(
+            _esSabado
+                ? 'Sábado: 08:30–13:00 • Domingo cerrado'
+                : 'Lunes a viernes: 08:30–18:30 • Domingo cerrado',
+            style: const TextStyle(color: _grisTexto, fontSize: 11),
+          ),
+          if (_horaSeleccionada != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Entrega estimada: ${_aHora(_entregaMinutos(_horaSeleccionada!))}',
+              style: const TextStyle(
+                color: _apexGreen,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+          if (_horariosDisponibles.isEmpty) ...[
+            const SizedBox(height: 6),
+            const Text(
+              'No hay horarios disponibles para esta fecha y servicio.',
+              style: TextStyle(color: _apexOrange, fontSize: 12),
+            ),
+          ],
+          const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
             height: 50,
-            child: ElevatedButton(
-              onPressed: _registrarCita,
+            child: ElevatedButton.icon(
+              onPressed: _puedeRegistrar ? _registrarCita : null,
+              icon: const Icon(Icons.add, size: 19),
+              label: const Text(
+                'Registrar cita',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: _apexNavy,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(11),
-                ),
-              ),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.add, size: 19, color: Colors.white),
-                  SizedBox(width: 8),
-                  Text(
-                    'Registrar cita',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-                  ),
-                ],
+                disabledBackgroundColor: Colors.grey.shade300,
               ),
             ),
           ),
@@ -569,194 +534,46 @@ class _CitasTallerState extends State<CitasTaller> {
     );
   }
 
-  // CAMPOS DEL FORMULARIO
-  InputDecoration _decoracionCampo(String etiqueta) {
-    return InputDecoration(
-      labelText: etiqueta,
-      labelStyle: const TextStyle(fontSize: 12, color: _grisTexto),
-      filled: true,
-      fillColor: const Color(0xFFF8F9FB),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(9),
-        borderSide: const BorderSide(color: _grisBorde),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(9),
-        borderSide: const BorderSide(color: _grisBorde),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(9),
-        borderSide: const BorderSide(color: _apexNavy, width: 1.4),
-      ),
-    );
-  }
-
-  Widget _campoCliente() {
-    return DropdownButtonFormField<Cliente>(
-      initialValue: _clienteSeleccionado,
+  Widget _selector<T>({
+    required T? valor,
+    required String etiqueta,
+    required IconData icono,
+    required List<T> opciones,
+    required String Function(T) texto,
+    required ValueChanged<T?> alCambiar,
+  }) {
+    return DropdownButtonFormField<T>(
+      key: ValueKey('$etiqueta-${valor?.hashCode ?? 'none'}'),
+      initialValue: opciones.contains(valor) ? valor : null,
       isExpanded: true,
-      icon: const Icon(Icons.keyboard_arrow_down, color: _grisTexto),
-      decoration: _decoracionCampo('Cliente'),
-      hint: const Text(
-        'Seleccione un cliente',
-        style: TextStyle(fontSize: 12, color: _grisTexto),
+      decoration: InputDecoration(
+        labelText: etiqueta,
+        prefixIcon: Icon(icono, size: 18),
+        border: const OutlineInputBorder(),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       ),
-      items: Cliente.listaRAM.map((cliente) {
-        return DropdownMenuItem<Cliente>(
-          value: cliente,
-          child: Text(
-            '${cliente.nombre} (CI ${cliente.ci})',
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: _apexNavy),
-          ),
-        );
-      }).toList(),
-      onChanged: _cambiarCliente,
-    );
-  }
-
-  Widget _campoVehiculo(List<Vehiculo> vehiculos) {
-    return DropdownButtonFormField<Vehiculo>(
-      key: ValueKey(_clienteSeleccionado?.ci),
-      initialValue: _vehiculoSeleccionado,
-      isExpanded: true,
-      icon: const Icon(Icons.keyboard_arrow_down, color: _grisTexto),
-      decoration: _decoracionCampo('Vehículo'),
-      hint: Text(
-        vehiculos.isEmpty
-            ? 'El cliente no tiene vehículos'
-            : 'Seleccione un vehículo',
-        style: const TextStyle(fontSize: 12, color: _grisTexto),
-      ),
-      items: vehiculos.map((vehiculo) {
-        return DropdownMenuItem<Vehiculo>(
-          value: vehiculo,
-          child: Text(
-            '${vehiculo.marca} ${vehiculo.modelo} (${vehiculo.placa})',
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: _apexNavy),
-          ),
-        );
-      }).toList(),
-      onChanged: vehiculos.isEmpty ? null : _cambiarVehiculo,
-    );
-  }
-
-  Widget _campoServicio() {
-    return DropdownButtonFormField<Servicio>(
-      initialValue: _servicioSeleccionado,
-      isExpanded: true,
-      icon: const Icon(Icons.keyboard_arrow_down, color: _grisTexto),
-      decoration: _decoracionCampo('Servicio'),
-      hint: const Text(
-        'Seleccione un servicio',
-        style: TextStyle(fontSize: 12, color: _grisTexto),
-      ),
-      items: Servicio.listaRAM.map((servicio) {
-        return DropdownMenuItem<Servicio>(
-          value: servicio,
-          child: Text(
-            '${servicio.nombre} (${servicio.minutos} min)',
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: _apexNavy),
-          ),
-        );
-      }).toList(),
-      onChanged: _cambiarServicio,
-    );
-  }
-
-  Widget _campoFecha() {
-    return InkWell(
-      onTap: _elegirFecha,
-      borderRadius: BorderRadius.circular(9),
-      child: InputDecorator(
-        decoration: _decoracionCampo('Fecha de la cita'),
-        child: Row(
-          children: [
-            const Icon(
-              Icons.calendar_today_outlined,
-              size: 17,
-              color: _grisTexto,
+      items: opciones
+          .map(
+            (opcion) => DropdownMenuItem<T>(
+              value: opcion,
+              child: Text(texto(opcion), overflow: TextOverflow.ellipsis),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                _formatearFecha(_fechaSeleccionada),
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: _apexNavy,
-                ),
-              ),
-            ),
-            const Icon(Icons.keyboard_arrow_down, size: 18, color: _grisTexto),
-          ],
-        ),
-      ),
+          )
+          .toList(),
+      onChanged: opciones.isEmpty ? null : alCambiar,
     );
   }
 
-  Widget _horariosDisponibles() {
-    if (_horasBase.isEmpty) {
-      return const Text(
-        'No hay horarios configurados para este día.',
-        style: TextStyle(color: _grisTexto, fontSize: 12),
-      );
-    }
-
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: _horasBase.map((hora) {
-        final disponible = _horarioDisponible(hora);
-        final seleccionado = _horaSeleccionada == hora;
-
-        return ChoiceChip(
-          label: Text(hora),
-          selected: seleccionado,
-          showCheckmark: false,
-          onSelected: disponible
-              ? (_) {
-                  setState(() {
-                    _horaSeleccionada = hora;
-                  });
-                }
-              : null,
-          selectedColor: _apexNavy,
-          backgroundColor: Colors.white,
-          disabledColor: const Color(0xFFF3F4F6),
-          side: BorderSide(color: seleccionado ? _apexNavy : _grisBorde),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          labelStyle: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: seleccionado
-                ? Colors.white
-                : (disponible ? _apexNavy : _grisTexto),
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  // TARJETAS DE CITAS
   Widget _tarjetaCita(
     Cita cita, {
     required bool seleccionada,
     required VoidCallback onTap,
   }) {
-    final bool confirmada = cita.estado.toLowerCase() == 'confirmada';
-
-    final Color colorEstado = confirmada ? _apexGreen : _grisTexto;
-
-    final Color fondoEstado = confirmada
+    final confirmada = cita.estado.toLowerCase() == 'confirmada';
+    final colorEstado = confirmada ? _apexGreen : _grisTexto;
+    final fondoEstado = confirmada
         ? const Color(0xFFDCFCE7)
         : const Color(0xFFF3F4F6);
-
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(13),
@@ -792,9 +609,7 @@ class _CitasTallerState extends State<CitasTaller> {
                   const Icon(Icons.check_circle, size: 17, color: _apexOrange),
               ],
             ),
-
             const SizedBox(height: 6),
-
             Row(
               children: [
                 Expanded(
@@ -809,9 +624,7 @@ class _CitasTallerState extends State<CitasTaller> {
                     ),
                   ),
                 ),
-
                 const SizedBox(width: 5),
-
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 7,
@@ -838,7 +651,6 @@ class _CitasTallerState extends State<CitasTaller> {
     );
   }
 
-  // ESTADO VACIO
   Widget _sinCitas() {
     return Container(
       padding: const EdgeInsets.all(25),

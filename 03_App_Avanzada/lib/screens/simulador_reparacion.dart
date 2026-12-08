@@ -26,7 +26,9 @@ const List<IconData> _iconosEtapa = [
 ];
 
 class SimuladorReparacion extends StatefulWidget {
-  const SimuladorReparacion({super.key});
+  const SimuladorReparacion({super.key, this.orden});
+
+  final OrdenTrabajo? orden;
 
   /// Ingreso acumulado del taller. Se conserva entre visitas a la pantalla.
   static double ingresoAcumulado = 0;
@@ -45,7 +47,7 @@ class _SimuladorReparacionState extends State<SimuladorReparacion> {
   @override
   void initState() {
     super.initState();
-    _orden = _obtenerOCrearOrdenEjemplo();
+    _orden = widget.orden ?? _obtenerOCrearOrdenEjemplo();
   }
 
   /// Crea la orden de ejemplo una sola vez en [OrdenTrabajo.listaRAM].
@@ -254,10 +256,7 @@ class _SimuladorReparacionState extends State<SimuladorReparacion> {
                     const SizedBox(height: 3),
                     Text(
                       'Placa ${_orden.placa} • Etapa ${_orden.etapa} de ${_etapas.length}',
-                      style: const TextStyle(
-                        color: _grisTexto,
-                        fontSize: 12,
-                      ),
+                      style: const TextStyle(color: _grisTexto, fontSize: 12),
                     ),
                   ],
                 ),

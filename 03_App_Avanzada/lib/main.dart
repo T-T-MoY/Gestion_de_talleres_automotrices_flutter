@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'models/cita.dart';
 import 'screens/citas_taller.dart';
 import 'screens/inicio_avanzada.dart';
 import 'screens/inventario_repuestos.dart';
@@ -96,7 +97,10 @@ class ApexAutoCareAvanzadaApp extends StatelessWidget {
       routes: {
         '/': (context) => const InicioAvanzada(),
         '/citas': (context) => const CitasTaller(),
-        '/presupuesto': (context) => const PresupuestoOrden(),
+        '/presupuesto': (context) {
+          final cita = ModalRoute.of(context)?.settings.arguments;
+          return PresupuestoOrden(cita: cita is Cita ? cita : null);
+        },
         '/repuestos': (context) => const InventarioRepuestos(),
         '/simulador': (context) => const SimuladorReparacion(),
         '/reportes': (context) => const ReportesTaller(),
