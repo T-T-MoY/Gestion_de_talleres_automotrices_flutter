@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/cliente.dart';
-import '../models/servicio.dart';
 import '../models/vehiculo.dart';
+import 'catalogo_servicios.dart'; // <-- IMPORTAMOS EL NUEVO CATÁLOGO
 
 const Color _navy = Color(0xFF182230);
 const Color _red = Color(0xFFD9381E);
@@ -119,7 +119,7 @@ class ModulosIntermedia extends StatelessWidget {
             color: _navy,
             accion: () => _abrir(
               context,
-              const _CatalogoServiciosPage(),
+              const CatalogoServicios(), // <-- CONECTADO AL NUEVO ARCHIVO
             ),
           ),
           _modulo(
@@ -152,94 +152,8 @@ class ModulosIntermedia extends StatelessWidget {
   }
 }
 
-class _CatalogoServiciosPage extends StatelessWidget {
-  const _CatalogoServiciosPage();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _background,
-      appBar: AppBar(
-        title: const Text('Catálogo de Servicios'),
-      ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: Servicio.listaRAM.length,
-        itemBuilder: (context, index) {
-          final servicio = Servicio.listaRAM[index];
-
-          return Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: _border),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  servicio.categoria,
-                  style: const TextStyle(
-                    color: _red,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 7),
-                Text(
-                  servicio.nombre,
-                  style: const TextStyle(
-                    color: _navy,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  servicio.descripcion,
-                  style: const TextStyle(
-                    color: _grey,
-                    fontSize: 12,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.schedule,
-                      color: _grey,
-                      size: 16,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      '${servicio.minutos} min',
-                      style: const TextStyle(
-                        color: _grey,
-                        fontSize: 12,
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      'Bs. ${servicio.tarifa.toStringAsFixed(2)}',
-                      style: const TextStyle(
-                        color: _red,
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
+// AQUI SIGUE EL RESTO DE TUS CLASES (_ClientesPage, _FormularioClientePage, _VehiculosPage) que estaban al final de tu archivo original. 
+// No las he tocado, simplemente asegúrate de mantenerlas debajo de esto.
 class _ClientesPage extends StatefulWidget {
   const _ClientesPage();
 
