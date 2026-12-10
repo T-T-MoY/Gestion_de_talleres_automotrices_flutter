@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../models/cliente.dart';
 import '../models/vehiculo.dart';
-import 'catalogo_servicios.dart'; // <-- IMPORTAMOS EL NUEVO CATÁLOGO
+import 'catalogo_servicios.dart';
 
 const Color _navy = Color(0xFF182230);
 const Color _red = Color(0xFFD9381E);
@@ -106,7 +107,7 @@ class ModulosIntermedia extends StatelessWidget {
           const SizedBox(height: 7),
           const Text(
             'Accede al catálogo, administra clientes y consulta '
-            'los vehículos registrados.',
+            'o registra los vehículos del taller.',
             style: TextStyle(color: _grey, fontSize: 13),
           ),
           const SizedBox(height: 24),
@@ -117,10 +118,7 @@ class ModulosIntermedia extends StatelessWidget {
             detalle: 'Consulta precios, categorías y tiempos',
             icono: Icons.build_outlined,
             color: _navy,
-            accion: () => _abrir(
-              context,
-              const CatalogoServicios(), // <-- CONECTADO AL NUEVO ARCHIVO
-            ),
+            accion: () => _abrir(context, const CatalogoServicios()),
           ),
           _modulo(
             context: context,
@@ -129,22 +127,16 @@ class ModulosIntermedia extends StatelessWidget {
             detalle: 'Consulta y registra clientes',
             icono: Icons.people_outline,
             color: _red,
-            accion: () => _abrir(
-              context,
-              const _ClientesPage(),
-            ),
+            accion: () => _abrir(context, const _ClientesPage()),
           ),
           _modulo(
             context: context,
             numero: '03',
             titulo: 'Vehículos',
-            detalle: 'Consulta vehículos y propietarios',
+            detalle: 'Consulta y registra vehículos por cliente',
             icono: Icons.directions_car_outlined,
             color: _green,
-            accion: () => _abrir(
-              context,
-              const _VehiculosPage(),
-            ),
+            accion: () => _abrir(context, const _VehiculosPage()),
           ),
         ],
       ),
@@ -152,8 +144,6 @@ class ModulosIntermedia extends StatelessWidget {
   }
 }
 
-// AQUI SIGUE EL RESTO DE TUS CLASES (_ClientesPage, _FormularioClientePage, _VehiculosPage) que estaban al final de tu archivo original. 
-// No las he tocado, simplemente asegúrate de mantenerlas debajo de esto.
 class _ClientesPage extends StatefulWidget {
   const _ClientesPage();
 
@@ -167,9 +157,7 @@ class _ClientesPageState extends State<_ClientesPage> {
   Future<void> _nuevoCliente() async {
     final resultado = await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const _FormularioClientePage(),
-      ),
+      MaterialPageRoute(builder: (_) => const _FormularioClientePage()),
     );
 
     if (!mounted) return;
@@ -184,17 +172,13 @@ class _ClientesPageState extends State<_ClientesPage> {
   @override
   Widget build(BuildContext context) {
     final clientes = Cliente.listaRAM.where((cliente) {
-      return cliente.nombre.toLowerCase().contains(
-            busqueda.toLowerCase(),
-          ) ||
+      return cliente.nombre.toLowerCase().contains(busqueda.toLowerCase()) ||
           cliente.ci.contains(busqueda);
     }).toList();
 
     return Scaffold(
       backgroundColor: _background,
-      appBar: AppBar(
-        title: const Text('Clientes del Taller'),
-      ),
+      appBar: AppBar(title: const Text('Clientes del Taller')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _nuevoCliente,
         backgroundColor: _red,
@@ -240,10 +224,7 @@ class _ClientesPageState extends State<_ClientesPage> {
                 ),
                 Text(
                   '${Cliente.listaRAM.length} clientes',
-                  style: const TextStyle(
-                    color: _grey,
-                    fontSize: 12,
-                  ),
+                  style: const TextStyle(color: _grey, fontSize: 12),
                 ),
               ],
             ),
@@ -275,16 +256,12 @@ class _ClientesPageState extends State<_ClientesPage> {
                           children: [
                             const CircleAvatar(
                               backgroundColor: Color(0xFFE9EEF5),
-                              child: Icon(
-                                Icons.person,
-                                color: _navy,
-                              ),
+                              child: Icon(Icons.person, color: _navy),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     cliente.nombre,
@@ -327,12 +304,10 @@ class _FormularioClientePage extends StatefulWidget {
   const _FormularioClientePage();
 
   @override
-  State<_FormularioClientePage> createState() =>
-      _FormularioClientePageState();
+  State<_FormularioClientePage> createState() => _FormularioClientePageState();
 }
 
-class _FormularioClientePageState
-    extends State<_FormularioClientePage> {
+class _FormularioClientePageState extends State<_FormularioClientePage> {
   final formKey = GlobalKey<FormState>();
   final nombreController = TextEditingController();
   final ciController = TextEditingController();
@@ -348,15 +323,12 @@ class _FormularioClientePageState
 
   String? _validarCI(String? valor) {
     final ci = valor?.trim() ?? '';
-
     if (!RegExp(r'^[0-9]{7,8}$').hasMatch(ci)) {
       return 'El CI debe tener entre 7 y 8 dígitos';
     }
-
     if (Cliente.listaRAM.any((cliente) => cliente.ci == ci)) {
       return 'Este CI ya está registrado';
     }
-
     return null;
   }
 
@@ -397,9 +369,7 @@ class _FormularioClientePageState
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _background,
-      appBar: AppBar(
-        title: const Text('Nuevo Cliente'),
-      ),
+      appBar: AppBar(title: const Text('Nuevo Cliente')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(18),
         child: Form(
@@ -475,26 +445,47 @@ class _FormularioClientePageState
   }
 }
 
-class _VehiculosPage extends StatelessWidget {
+class _VehiculosPage extends StatefulWidget {
   const _VehiculosPage();
+
+  @override
+  State<_VehiculosPage> createState() => _VehiculosPageState();
+}
+
+class _VehiculosPageState extends State<_VehiculosPage> {
+  Future<void> _nuevoVehiculo() async {
+    final resultado = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const _FormularioVehiculoPage()),
+    );
+
+    if (!mounted) return;
+
+    if (resultado == true) {
+      setState(() {});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _background,
-      appBar: AppBar(
-        title: const Text('Vehículos Registrados'),
+      appBar: AppBar(title: const Text('Vehículos Registrados')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _nuevoVehiculo,
+        backgroundColor: _green,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add),
+        label: const Text('Nuevo vehículo'),
       ),
       body: ListView.builder(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 85),
         itemCount: Vehiculo.listaRAM.length,
         itemBuilder: (context, index) {
           final vehiculo = Vehiculo.listaRAM[index];
-
           final propietario = Cliente.listaRAM.where(
             (cliente) => cliente.ci == vehiculo.ciDueno,
           );
-
           final nombrePropietario = propietario.isEmpty
               ? 'Propietario no encontrado'
               : propietario.first.nombre;
@@ -562,6 +553,335 @@ class _VehiculosPage extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _FormularioVehiculoPage extends StatefulWidget {
+  const _FormularioVehiculoPage();
+
+  @override
+  State<_FormularioVehiculoPage> createState() =>
+      _FormularioVehiculoPageState();
+}
+
+class _FormularioVehiculoPageState extends State<_FormularioVehiculoPage> {
+  static const String _opcionOtra = 'Otra...';
+
+  static const Map<String, List<String>> _catalogoVehiculos = {
+    'Toyota': [
+      'Corolla',
+      'Hilux',
+      'RAV4',
+      'Yaris',
+      'Caldina',
+      'Probox',
+      _opcionOtra,
+    ],
+    'Suzuki': [
+      'Vitara',
+      'Swift',
+      'Grand Vitara',
+      'Alto',
+      'Jimny',
+      _opcionOtra,
+    ],
+    'Nissan': [
+      'Versa',
+      'Sentra',
+      'Frontier',
+      'X-Trail',
+      'Kicks',
+      _opcionOtra,
+    ],
+    'Hyundai': [
+      'Tucson',
+      'Accent',
+      'Santa Fe',
+      'Creta',
+      'Elantra',
+      _opcionOtra,
+    ],
+    'Kia': [
+      'Sportage',
+      'Rio',
+      'Picanto',
+      'Sorento',
+      'Cerato',
+      _opcionOtra,
+    ],
+    'Chevrolet': ['Tracker', 'Onix', 'Sail', 'Captiva', _opcionOtra],
+    'Mitsubishi': ['L200', 'Montero', 'Outlander', 'ASX', _opcionOtra],
+    _opcionOtra: [_opcionOtra],
+  };
+
+  final formKey = GlobalKey<FormState>();
+  Cliente? duenoSeleccionado =
+      Cliente.listaRAM.isNotEmpty ? Cliente.listaRAM.first : null;
+
+  String _marcaSeleccionada = 'Toyota';
+  String _modeloSeleccionado = 'Corolla';
+
+  final placaController = TextEditingController();
+  final marcaManualController = TextEditingController();
+  final modeloManualController = TextEditingController();
+  final anioController = TextEditingController();
+  final kmController = TextEditingController();
+
+  bool get _esMarcaManual => _marcaSeleccionada == _opcionOtra;
+  bool get _esModeloManual =>
+      _esMarcaManual || _modeloSeleccionado == _opcionOtra;
+
+  List<String> get _modelosDisponibles =>
+      _catalogoVehiculos[_marcaSeleccionada] ?? [_opcionOtra];
+
+  @override
+  void dispose() {
+    placaController.dispose();
+    marcaManualController.dispose();
+    modeloManualController.dispose();
+    anioController.dispose();
+    kmController.dispose();
+    super.dispose();
+  }
+
+  String? _validarPlaca(String? valor) {
+    final placa = valor?.trim().toUpperCase() ?? '';
+    if (placa.isEmpty) return 'Ingrese la placa del vehículo';
+    if (!RegExp(r'^[A-Z0-9-]{4,10}$').hasMatch(placa)) {
+      return 'Placa inválida (ej. 4821-KLP)';
+    }
+    if (Vehiculo.listaRAM.any((v) => v.placa.toUpperCase() == placa)) {
+      return 'Ya existe un vehículo con esta placa';
+    }
+    return null;
+  }
+
+  void _guardar() {
+    if (!formKey.currentState!.validate() || duenoSeleccionado == null) return;
+
+    final marcaFinal = _esMarcaManual
+        ? marcaManualController.text.trim()
+        : _marcaSeleccionada;
+    final modeloFinal = _esModeloManual
+        ? modeloManualController.text.trim()
+        : _modeloSeleccionado;
+
+    Vehiculo.listaRAM.add(
+      Vehiculo(
+        placa: placaController.text.trim().toUpperCase(),
+        marca: marcaFinal,
+        modelo: modeloFinal,
+        anio: int.parse(anioController.text.trim()),
+        km: int.parse(kmController.text.trim()),
+        ciDueno: duenoSeleccionado!.ci,
+      ),
+    );
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Vehículo registrado correctamente'),
+        backgroundColor: _green,
+      ),
+    );
+
+    Navigator.pop(context, true);
+  }
+
+  InputDecoration _decoracion(String etiqueta, IconData icono) {
+    return InputDecoration(
+      labelText: etiqueta,
+      prefixIcon: Icon(icono),
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(13),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sinClientes = Cliente.listaRAM.isEmpty;
+
+    return Scaffold(
+      backgroundColor: _background,
+      appBar: AppBar(
+        title: const Text('Nuevo Vehículo'),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(18),
+        child: Form(
+          key: formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'DATOS DEL VEHÍCULO',
+                style: TextStyle(
+                  color: _navy,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<Cliente>(
+                initialValue: duenoSeleccionado,
+                isExpanded: true,
+                decoration: _decoracion(
+                  'Dueño registrado',
+                  Icons.person_outline,
+                ),
+                items: Cliente.listaRAM
+                    .map(
+                      (c) => DropdownMenuItem<Cliente>(
+                        value: c,
+                        child: Text(
+                          '${c.nombre} (CI ${c.ci})',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: sinClientes
+                    ? null
+                    : (cliente) => setState(() => duenoSeleccionado = cliente),
+                validator: (valor) =>
+                    valor == null ? 'Seleccione un dueño registrado' : null,
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: placaController,
+                textCapitalization: TextCapitalization.characters,
+                decoration: _decoracion(
+                  'Placa (Ej. 4821-KLP)',
+                  Icons.pin_outlined,
+                ),
+                validator: _validarPlaca,
+              ),
+              const SizedBox(height: 14),
+              DropdownButtonFormField<String>(
+                initialValue: _marcaSeleccionada,
+                isExpanded: true,
+                decoration: _decoracion(
+                  'Marca',
+                  Icons.directions_car_outlined,
+                ),
+                items: _catalogoVehiculos.keys
+                    .map(
+                      (marca) => DropdownMenuItem<String>(
+                        value: marca,
+                        child: Text(marca),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (nuevaMarca) {
+                  if (nuevaMarca == null) return;
+                  setState(() {
+                    _marcaSeleccionada = nuevaMarca;
+                    _modeloSeleccionado = _modelosDisponibles.first;
+                  });
+                },
+              ),
+              if (_esMarcaManual) ...[
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: marcaManualController,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: _decoracion(
+                    'Escribe la marca',
+                    Icons.edit_outlined,
+                  ),
+                  validator: (valor) => (valor == null || valor.trim().isEmpty)
+                      ? 'Ingrese el nombre de la marca'
+                      : null,
+                ),
+              ],
+              if (!_esMarcaManual) ...[
+                const SizedBox(height: 14),
+                DropdownButtonFormField<String>(
+                  key: ValueKey('modelo-$_marcaSeleccionada'),
+                  initialValue: _modeloSeleccionado,
+                  isExpanded: true,
+                  decoration: _decoracion(
+                    'Modelo',
+                    Icons.commute_outlined,
+                  ),
+                  items: _modelosDisponibles
+                      .map(
+                        (modelo) => DropdownMenuItem<String>(
+                          value: modelo,
+                          child: Text(modelo),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (nuevoModelo) {
+                    if (nuevoModelo == null) return;
+                    setState(() => _modeloSeleccionado = nuevoModelo);
+                  },
+                ),
+              ],
+              if (_esModeloManual) ...[
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: modeloManualController,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: _decoracion(
+                    'Escribe el modelo',
+                    Icons.edit_outlined,
+                  ),
+                  validator: (valor) => (valor == null || valor.trim().isEmpty)
+                      ? 'Ingrese el nombre del modelo'
+                      : null,
+                ),
+              ],
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: anioController,
+                keyboardType: TextInputType.number,
+                decoration: _decoracion(
+                  'Año',
+                  Icons.calendar_today_outlined,
+                ),
+                validator: (valor) {
+                  final anio = int.tryParse(valor?.trim() ?? '');
+                  if (anio == null || anio < 1886 || anio > 2027) {
+                    return 'El año debe estar entre 1886 y 2027';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: kmController,
+                keyboardType: TextInputType.number,
+                decoration: _decoracion(
+                  'Kilometraje',
+                  Icons.speed_outlined,
+                ),
+                validator: (valor) {
+                  final km = int.tryParse(valor?.trim() ?? '');
+                  if (km == null || km < 0) {
+                    return 'Ingrese un kilometraje válido';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 24),
+              ElevatedButton.icon(
+                onPressed: sinClientes ? null : _guardar,
+                icon: const Icon(Icons.save_outlined),
+                label: const Text('Registrar vehículo'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _navy,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

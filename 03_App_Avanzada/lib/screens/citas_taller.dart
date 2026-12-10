@@ -4,6 +4,7 @@ import '../models/cita.dart';
 import '../models/cliente.dart';
 import '../models/servicio.dart';
 import '../models/vehiculo.dart';
+import '../widgets/avisos.dart'; // <-- IMPORT NUEVO
 
 const Color _apexNavy = Color(0xFF182230);
 const Color _apexOrange = Color(0xFFE23B20);
@@ -44,6 +45,15 @@ class _CitasTallerState extends State<CitasTaller> {
   DateTime _fechaSeleccionada = _fechaInicial();
   String? _horaSeleccionada;
 
+  @override
+  void initState() {
+    super.initState();
+    final vehiculos = _vehiculosDelCliente;
+    if (vehiculos.isNotEmpty) {
+      _vehiculoSeleccionado = vehiculos.first;
+    }
+  }
+
   static DateTime _proximaFechaHabil(DateTime fecha) {
     var dia = DateTime(fecha.year, fecha.month, fecha.day);
     while (dia.weekday == DateTime.sunday) {
@@ -63,7 +73,6 @@ class _CitasTallerState extends State<CitasTaller> {
   }
 
   bool get _esSabado => _fechaSeleccionada.weekday == DateTime.saturday;
-
   bool get _esDomingo => _fechaSeleccionada.weekday == DateTime.sunday;
 
   List<String> get _horasBase {
@@ -72,7 +81,6 @@ class _CitasTallerState extends State<CitasTaller> {
   }
 
   int get _cierreMinutos => _esSabado ? 13 * 60 : 18 * 60 + 30;
-
   int get _duracionServicio => _servicioSeleccionado?.minutos ?? 0;
 
   List<Vehiculo> get _vehiculosDelCliente {
@@ -169,6 +177,13 @@ class _CitasTallerState extends State<CitasTaller> {
       final vehiculos = _vehiculosDelCliente;
       _vehiculoSeleccionado = vehiculos.isEmpty ? null : vehiculos.first;
     });
+    if (_vehiculosDelCliente.isEmpty) {
+      mostrarAviso(
+        context,
+        '${cliente.nombre} no tiene vehículos. Regístrale uno en el módulo 05.',
+        tipo: TipoAviso.info,
+      );
+    }
   }
 
   void _cambiarVehiculo(Vehiculo? vehiculo) {
@@ -193,11 +208,13 @@ class _CitasTallerState extends State<CitasTaller> {
     final hora = _horaSeleccionada;
 
     if (cliente == null || vehiculo == null || servicio == null) {
-      _mensaje('Seleccione cliente, vehículo y servicio.', esError: true);
+      mostrarAviso(context, 'Seleccione cliente, vehículo y servicio.',
+          tipo: TipoAviso.alerta);
       return;
     }
     if (hora == null || !_horarioDisponible(hora)) {
-      _mensaje('Seleccione un horario disponible.', esError: true);
+      mostrarAviso(context, 'Seleccione un horario disponible.',
+          tipo: TipoAviso.alerta);
       return;
     }
 
@@ -218,7 +235,8 @@ class _CitasTallerState extends State<CitasTaller> {
       _horaSeleccionada = null;
       _citaSeleccionada = cita;
     });
-    _mensaje('Cita registrada correctamente.');
+    mostrarAviso(context, 'Cita registrada correctamente.',
+        tipo: TipoAviso.exito);
   }
 
   bool get _puedeRegistrar =>
@@ -227,15 +245,6 @@ class _CitasTallerState extends State<CitasTaller> {
       _servicioSeleccionado != null &&
       _horaSeleccionada != null &&
       _horarioDisponible(_horaSeleccionada!);
-
-  void _mensaje(String texto, {bool esError = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(texto),
-        backgroundColor: esError ? _apexOrange : _apexGreen,
-      ),
-    );
-  }
 
   @override
   void dispose() {
@@ -320,41 +329,74 @@ class _CitasTallerState extends State<CitasTaller> {
                 ),
               ),
             const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              height: 58,
-              child: ElevatedButton(
-                onPressed: seleccionada == null
-                    ? null
-                    : () => Navigator.pushNamed(
+            
+            // BOTÓN DE COTIZAR CON VALIDACIÓN DE ESTADO Y AVISOS
+            Builder(
+              builder: (context) {
+                final estadoActual = seleccionada?.estado.toLowerCase() ?? '';
+                final puedeCotizar = seleccionada != null &&
+                    estadoActual != 'completada' &&
+                    estadoActual != 'en proceso';
+
+                return SizedBox(
+                  width: double.infinity,
+                  height: 58,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      if (seleccionada == null) {
+                        mostrarAviso(context,
+                            'Selecciona primero una cita de la lista.',
+                            tipo: TipoAviso.info);
+                        return;
+                      }
+                      if (!puedeCotizar) {
+                        mostrarAviso(
+                          context,
+                          'Esta cita ya está "${seleccionada.estado}" y no puede volver a cotizarse.',
+                          tipo: TipoAviso.alerta,
+                        );
+                        return;
+                      }
+                      Navigator.pushNamed(
                         context,
                         '/presupuesto',
                         arguments: seleccionada,
-                      ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _apexOrange,
-                  foregroundColor: Colors.white,
-                  disabledBackgroundColor: Colors.grey.shade300,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Cotizar Orden Seleccionada',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
+                      ).then((_) {
+                        if (mounted) setState(() {});
+                      });
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _apexOrange,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: Colors.grey.shade300,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(13),
                       ),
                     ),
-                    SizedBox(width: 8),
-                    Icon(Icons.chevron_right, size: 21),
-                  ],
-                ),
-              ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          seleccionada == null
+                              ? 'Selecciona una cita'
+                              : !puedeCotizar
+                                  ? 'Cita ${seleccionada.estado}'
+                                  : 'Cotizar Orden Seleccionada',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        if (puedeCotizar) ...[
+                          const SizedBox(width: 8),
+                          const Icon(Icons.chevron_right, size: 21),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 12),
           ],
@@ -569,11 +611,27 @@ class _CitasTallerState extends State<CitasTaller> {
     required bool seleccionada,
     required VoidCallback onTap,
   }) {
-    final confirmada = cita.estado.toLowerCase() == 'confirmada';
-    final colorEstado = confirmada ? _apexGreen : _grisTexto;
-    final fondoEstado = confirmada
-        ? const Color(0xFFDCFCE7)
-        : const Color(0xFFF3F4F6);
+    final estadoLower = cita.estado.toLowerCase();
+    final esCompletada = estadoLower == 'completada';
+    final esConfirmada = estadoLower == 'confirmada';
+    final esEnProceso = estadoLower == 'en proceso';
+
+    final colorEstado = esCompletada
+        ? _apexNavy
+        : esConfirmada
+            ? _apexGreen
+            : esEnProceso
+                ? _apexOrange
+                : _grisTexto;
+
+    final fondoEstado = esCompletada
+        ? const Color(0xFFE0E7FF)
+        : esConfirmada
+            ? const Color(0xFFDCFCE7)
+            : esEnProceso
+                ? const Color(0xFFFFEDD5)
+                : const Color(0xFFF3F4F6);
+
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(13),

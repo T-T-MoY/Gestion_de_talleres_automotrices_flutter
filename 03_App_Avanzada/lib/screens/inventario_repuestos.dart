@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/repuesto.dart';
+import '../widgets/avisos.dart'; // IMPORTANTE: Importamos el helper
 
 const Color _apexNavy = Color(0xFF182230);
 const Color _apexRed = Color(0xFFD9381E);
@@ -24,10 +25,33 @@ class _InventarioRepuestosState extends State<InventarioRepuestos> {
   }
 
   void _disminuirStock(Repuesto repuesto) {
-    if (repuesto.stock > 0) {
-      setState(() {
-        repuesto.stock--;
-      });
+    if (repuesto.stock <= 0) {
+      // Aviso si ya está en 0
+      mostrarAviso(
+        context,
+        '${repuesto.nombre} ya está en 0 unidades.',
+        tipo: TipoAviso.alerta,
+      );
+      return;
+    }
+
+    setState(() {
+      repuesto.stock--;
+    });
+
+    // Avisos de stock crítico
+    if (repuesto.stock == 0) {
+      mostrarAviso(
+        context,
+        '¡Atención! ${repuesto.nombre} se quedó sin stock.',
+        tipo: TipoAviso.alerta,
+      );
+    } else if (repuesto.stock <= 3) {
+      mostrarAviso(
+        context,
+        'Alerta: stock bajo de ${repuesto.nombre} (${repuesto.stock} unid.).',
+        tipo: TipoAviso.info,
+      );
     }
   }
 
@@ -75,6 +99,7 @@ class _InventarioRepuestosState extends State<InventarioRepuestos> {
     required IconData icono,
     required VoidCallback? accion,
     required Color color,
+    bool esGris = false,
   }) {
     return SizedBox(
       width: 48,
@@ -83,9 +108,9 @@ class _InventarioRepuestosState extends State<InventarioRepuestos> {
         onPressed: accion,
         style: OutlinedButton.styleFrom(
           padding: EdgeInsets.zero,
-          foregroundColor: color,
+          foregroundColor: esGris ? Colors.grey : color,
           disabledForegroundColor: Colors.grey,
-          side: BorderSide(color: accion == null ? _grisBorde : color),
+          side: BorderSide(color: esGris ? _grisBorde : color),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
@@ -188,10 +213,10 @@ class _InventarioRepuestosState extends State<InventarioRepuestos> {
               ),
               _botonStock(
                 icono: Icons.remove,
-                accion: repuesto.stock > 0
-                    ? () => _disminuirStock(repuesto)
-                    : null,
+                // Siempre habilitado para que salte el aviso si es 0
+                accion: () => _disminuirStock(repuesto),
                 color: _apexRed,
+                esGris: repuesto.stock == 0,
               ),
               SizedBox(
                 width: 48,

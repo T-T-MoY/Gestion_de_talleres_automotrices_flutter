@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../models/cita.dart';
+import '../models/cliente.dart';
 import '../models/orden_trabajo.dart';
-import '../models/repuesto.dart';
+import '../models/vehiculo.dart';
+import '../widgets/avisos.dart'; // <-- IMPORT NUEVO
 
 const Color _apexNavy = Color(0xFF182230);
 const Color _apexNavyLight = Color(0xFF243449);
@@ -30,128 +33,112 @@ class SimuladorReparacion extends StatefulWidget {
 
   final OrdenTrabajo? orden;
 
-  /// Ingreso acumulado del taller. Se conserva entre visitas a la pantalla.
-  static double ingresoAcumulado = 0;
+  /// Arranca con el ingreso de la orden inicial ya finalizada (ORD-001).
+  static double ingresoAcumulado = 346.0;
 
   @override
   State<SimuladorReparacion> createState() => _SimuladorReparacionState();
 }
 
 class _SimuladorReparacionState extends State<SimuladorReparacion> {
-  static const String _idOrdenEjemplo = 'ORD-001';
-
-  int _etapaActual = 1;
-  bool _ingresoRegistrado = false;
   late OrdenTrabajo _orden;
+
+  /// Registra los IDs de las órdenes que ya fueron cobradas para evitar doble cobro.
+  static final Set<String> _ordenesCobradas = {'ORD-001'};
 
   @override
   void initState() {
     super.initState();
-    _orden = widget.orden ?? _obtenerOCrearOrdenEjemplo();
+    _orden = widget.orden ?? _obtenerOrdenInicial();
   }
 
-  /// Crea la orden de ejemplo una sola vez en [OrdenTrabajo.listaRAM].
-  OrdenTrabajo _obtenerOCrearOrdenEjemplo() {
-    for (final orden in OrdenTrabajo.listaRAM) {
-      if (orden.id == _idOrdenEjemplo) {
-        return orden;
-      }
+  OrdenTrabajo _obtenerOrdenInicial() {
+    if (OrdenTrabajo.listaRAM.isEmpty) {
+      final nueva = OrdenTrabajo(
+        id: 'ORD-NEW',
+        placa: 'SIN-PLACA',
+        etapa: 1,
+        total: 0.0,
+      );
+      OrdenTrabajo.listaRAM.add(nueva);
+      return nueva;
     }
-
-    final nueva = OrdenTrabajo(
-      id: _idOrdenEjemplo,
-      placa: '1234ABC',
-      etapa: 1,
-      total: 500.0,
-      repuestosUsados: ['Aceite', 'Filtro'],
-    );
-    OrdenTrabajo.listaRAM.add(nueva);
-    return nueva;
+    return OrdenTrabajo.listaRAM.last;
   }
 
-  double get _progreso => _etapaActual / _etapas.length;
+  void _seleccionarOrden(OrdenTrabajo? nuevaOrden) {
+    if (nuevaOrden == null) return;
+    setState(() {
+      _orden = nuevaOrden;
+    });
+  }
 
-  String get _nombreEtapa => '$_etapaActual. ${_etapas[_etapaActual - 1]}';
+  bool get _ordenYaCobrada => _ordenesCobradas.contains(_orden.id);
+  bool get _estaFinalizada => _orden.etapa == _etapas.length && _ordenYaCobrada;
+  double get _progreso => _orden.etapa / _etapas.length;
+  String get _nombreEtapa => '${_orden.etapa}. ${_etapas[_orden.etapa - 1]}';
+  bool get _enEtapaFinal => _orden.etapa == _etapas.length;
 
-  bool get _enEtapaFinal => _etapaActual == _etapas.length;
+  String get _infoVehiculoYCliente {
+    final vehiculo = Vehiculo.listaRAM.where(
+      (v) => v.placa.toUpperCase() == _orden.placa.toUpperCase(),
+    );
+    if (vehiculo.isEmpty) return 'Placa ${_orden.placa}';
+
+    final v = vehiculo.first;
+    final dueno = Cliente.listaRAM.where((c) => c.ci == v.ciDueno);
+    final nombreDueno = dueno.isEmpty ? '' : ' • ${dueno.first.nombre}';
+    return '${v.marca} ${v.modelo} (${v.placa})$nombreDueno';
+  }
 
   void _avanzarEtapa() {
     if (_enEtapaFinal) {
       _finalizarReparacion();
       return;
     }
-
     setState(() {
-      _etapaActual++;
-      _orden.etapa = _etapaActual;
+      _orden.etapa++;
     });
   }
 
   void _finalizarReparacion() {
-    // Evita sumar el ingreso (y descontar stock) más de una vez.
-    if (_ingresoRegistrado) {
-      _mostrarSnackBar('El ingreso de esta orden ya fue registrado.');
+    if (_ordenYaCobrada) {
+      mostrarAviso(context, 'Esta orden ya fue finalizada y sumada a caja.',
+          tipo: TipoAviso.exito);
       return;
     }
 
-    for (final nombre in _orden.repuestosUsados) {
-      final repuesto = _buscarRepuesto(nombre);
-      if (repuesto == null) {
-        continue;
-      }
-      if (repuesto.stock > 0) {
-        repuesto.stock--;
+    // NOTA: El stock ya se descontó al aprobar el presupuesto, por lo que no se resta aquí.
+
+    // Actualizar la cita asociada a 'Completada'
+    for (final cita in Cita.listaRAM) {
+      if (cita.placa.toUpperCase() == _orden.placa.toUpperCase() &&
+          cita.estado != 'Completada') {
+        cita.estado = 'Completada';
+        break;
       }
     }
 
+    // Registrar ingreso y marcar orden
     setState(() {
-      _ingresoRegistrado = true;
+      _ordenesCobradas.add(_orden.id);
       _orden.etapa = _etapas.length;
       SimuladorReparacion.ingresoAcumulado += _orden.total;
     });
 
-    _mostrarSnackBar(
-      'Reparación finalizada. Stock actualizado e ingreso registrado',
+    mostrarAviso(
+      context,
+      'Reparación finalizada: cita completada e ingreso sumado a caja.',
+      tipo: TipoAviso.exito,
     );
-  }
-
-  /// Busca por nombre exacto y, si no hay coincidencia, por coincidencia parcial.
-  Repuesto? _buscarRepuesto(String nombre) {
-    final buscado = nombre.trim().toLowerCase();
-
-    for (final repuesto in Repuesto.listaRAM) {
-      if (repuesto.nombre.toLowerCase() == buscado) {
-        return repuesto;
-      }
-    }
-
-    for (final repuesto in Repuesto.listaRAM) {
-      if (repuesto.nombre.toLowerCase().contains(buscado)) {
-        return repuesto;
-      }
-    }
-
-    return null;
-  }
-
-  void _mostrarSnackBar(String mensaje) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(mensaje),
-          backgroundColor: _apexNavy,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      );
   }
 
   @override
   Widget build(BuildContext context) {
     final porcentaje = (_progreso * 100).round();
+    final citasPendientes = Cita.listaRAM
+        .where((c) => c.estado == 'Confirmada' || c.estado == 'Pendiente')
+        .toList();
 
     return Scaffold(
       backgroundColor: _apexBackground,
@@ -160,6 +147,10 @@ class _SimuladorReparacionState extends State<SimuladorReparacion> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (OrdenTrabajo.listaRAM.length > 1) ...[
+              _selectorOrdenes(),
+              const SizedBox(height: 12),
+            ],
             _tarjetaOrden(),
             const SizedBox(height: 16),
             _tarjetaProgreso(porcentaje),
@@ -183,21 +174,41 @@ class _SimuladorReparacionState extends State<SimuladorReparacion> {
             SizedBox(
               height: 56,
               child: ElevatedButton.icon(
-                onPressed: _avanzarEtapa,
+                onPressed: () {
+                  if (_estaFinalizada) {
+                    mostrarAviso(
+                      context,
+                      'Esta orden ya fue finalizada y sumada a caja.',
+                      tipo: TipoAviso.exito,
+                    );
+                    return;
+                  }
+                  _avanzarEtapa();
+                },
                 icon: Icon(
-                  _enEtapaFinal
-                      ? Icons.flag_circle_outlined
-                      : Icons.arrow_forward_rounded,
+                  _estaFinalizada
+                      ? Icons.check_circle_outline
+                      : _enEtapaFinal
+                          ? Icons.flag_circle_outlined
+                          : Icons.arrow_forward_rounded,
                 ),
                 label: Text(
-                  _enEtapaFinal ? 'Finalizar Reparación' : 'Avanzar Etapa',
+                  _estaFinalizada
+                      ? 'Orden Finalizada'
+                      : _enEtapaFinal
+                          ? 'Finalizar Reparación'
+                          : 'Avanzar Etapa',
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _enEtapaFinal ? _apexGreen : _apexRed,
+                  backgroundColor: _estaFinalizada
+                      ? Colors.grey.shade400
+                      : _enEtapaFinal
+                          ? _apexGreen
+                          : _apexRed,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
@@ -215,8 +226,102 @@ class _SimuladorReparacionState extends State<SimuladorReparacion> {
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
             ),
-            const SizedBox(height: 8),
+            if (citasPendientes.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              Text(
+                'CITAS PENDIENTES POR COTIZAR (${citasPendientes.length})',
+                style: const TextStyle(
+                  color: _grisTexto,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.2,
+                ),
+              ),
+              const SizedBox(height: 8),
+              ...citasPendientes.map(
+                (cita) => Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: _grisBorde),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.schedule, color: _apexNavy, size: 18),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${cita.hora} • ${cita.vehiculo} (${cita.placa})',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: _apexNavy,
+                              ),
+                            ),
+                            Text(
+                              '${cita.cliente} • ${cita.servicio}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: _grisTexto,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pushNamed(
+                          context,
+                          '/presupuesto',
+                          arguments: cita,
+                        ),
+                        child: const Text('Cotizar'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _selectorOrdenes() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _grisBorde),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<OrdenTrabajo>(
+          value: _orden,
+          isExpanded: true,
+          items: OrdenTrabajo.listaRAM.map((orden) {
+            final estado = _ordenesCobradas.contains(orden.id)
+                ? 'Finalizada'
+                : 'Etapa ${orden.etapa}/4';
+            return DropdownMenuItem<OrdenTrabajo>(
+              value: orden,
+              child: Text(
+                '${orden.id} • ${orden.placa} ($estado)',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: _apexNavy,
+                ),
+              ),
+            );
+          }).toList(),
+          onChanged: _seleccionarOrden,
         ),
       ),
     );
@@ -255,13 +360,21 @@ class _SimuladorReparacionState extends State<SimuladorReparacion> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'Placa ${_orden.placa} • Etapa ${_orden.etapa} de ${_etapas.length}',
+                      _infoVehiculoYCliente,
+                      style: const TextStyle(
+                        color: _apexNavy,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      _orden.servicioNombre,
                       style: const TextStyle(color: _grisTexto, fontSize: 12),
                     ),
                   ],
                 ),
               ),
-              if (_ingresoRegistrado)
+              if (_estaFinalizada)
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
@@ -356,7 +469,7 @@ class _SimuladorReparacionState extends State<SimuladorReparacion> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Etapa $_etapaActual de ${_etapas.length}',
+            'Etapa ${_orden.etapa} de ${_etapas.length}',
             style: const TextStyle(color: _grisTexto, fontSize: 11),
           ),
         ],
@@ -391,7 +504,7 @@ class _SimuladorReparacionState extends State<SimuladorReparacion> {
               borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(
-              _iconosEtapa[_etapaActual - 1],
+              _iconosEtapa[_orden.etapa - 1],
               color: Colors.white,
               size: 28,
             ),
@@ -499,14 +612,13 @@ class _SimuladorReparacionState extends State<SimuladorReparacion> {
 
   Widget _tarjetaEtapa(int indice) {
     final etapa = indice + 1;
-    final completada = etapa < _etapaActual || _ingresoRegistrado;
-    final activa = etapa == _etapaActual && !_ingresoRegistrado;
+    final completada = etapa < _orden.etapa || _estaFinalizada;
+    final activa = etapa == _orden.etapa && !_estaFinalizada;
     final color = completada
         ? _apexGreen
         : activa
-        ? _apexRed
-        : _grisTexto;
-
+            ? _apexRed
+            : _grisTexto;
     return Container(
       margin: const EdgeInsets.only(bottom: 9),
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
@@ -524,8 +636,8 @@ class _SimuladorReparacionState extends State<SimuladorReparacion> {
             completada
                 ? Icons.check_circle
                 : activa
-                ? Icons.build_circle_outlined
-                : Icons.radio_button_unchecked,
+                    ? Icons.build_circle_outlined
+                    : Icons.radio_button_unchecked,
             color: color,
             size: 19,
           ),

@@ -4,6 +4,7 @@ import '../models/cita.dart';
 import '../models/orden_trabajo.dart';
 import '../models/repuesto.dart';
 import '../models/servicio.dart';
+import '../widgets/avisos.dart'; // <-- IMPORT NUEVO
 import 'simulador_reparacion.dart';
 
 const Color _apexNavy = Color(0xFF182230);
@@ -35,51 +36,65 @@ class _PresupuestoOrdenState extends State<PresupuestoOrden> {
     super.initState();
     final servicios = Servicio.listaRAM;
     if (widget.cita == null) {
-      _serviciosSeleccionados.addAll(
-        servicios.where(
-          (servicio) =>
-              servicio.nombre.toLowerCase().contains('aceite') ||
-              servicio.nombre.toLowerCase().contains('freno'),
-        ),
-      );
-      if (_serviciosSeleccionados.isEmpty) {
-        _serviciosSeleccionados.addAll(servicios.take(2));
+      if (servicios.isNotEmpty) {
+        _serviciosSeleccionados.add(servicios.first);
+        _sugerirRepuestosDeServicio(servicios.first);
       }
     } else {
       final servicio = _servicioDeCita(widget.cita!, servicios);
-      if (servicio != null) _serviciosSeleccionados.add(servicio);
+      if (servicio != null) {
+        _serviciosSeleccionados.add(servicio);
+        _sugerirRepuestosDeServicio(servicio);
+      }
     }
+  }
 
-    for (final repuesto
-        in Repuesto.listaRAM.where((item) => item.stock > 0).take(2)) {
-      _repuestosSeleccionados[repuesto] = 1;
+  void _sugerirRepuestosDeServicio(Servicio servicio) {
+    for (final repuesto in Repuesto.listaRAM) {
+      if (repuesto.stock > 0 &&
+          repuesto.serviciosAsociados.contains(servicio.nombre)) {
+        _repuestosSeleccionados[repuesto] = 1;
+      }
     }
+  }
+
+  void _quitarRepuestosDeServicio(Servicio servicio) {
+    final nombresStillNeeded = _serviciosSeleccionados
+        .expand((s) => Repuesto.listaRAM
+            .where((r) => r.serviciosAsociados.contains(s.nombre))
+            .map((r) => r.nombre))
+        .toSet();
+
+    _repuestosSeleccionados.removeWhere(
+      (repuesto, _) =>
+          repuesto.serviciosAsociados.contains(servicio.nombre) &&
+          !nombresStillNeeded.contains(repuesto.nombre),
+    );
   }
 
   Servicio? _servicioDeCita(Cita cita, List<Servicio> servicios) {
     final texto = cita.servicio.toLowerCase();
-    final palabraClave = texto.contains('aceite')
-        ? 'aceite'
-        : texto.contains('freno')
-        ? 'freno'
-        : texto.contains('diagn')
-        ? 'diagn'
-        : texto;
     for (final servicio in servicios) {
-      if (servicio.nombre.toLowerCase().contains(palabraClave)) return servicio;
+      if (servicio.nombre.toLowerCase() == texto) return servicio;
+    }
+    for (final servicio in servicios) {
+      if (servicio.nombre.toLowerCase().contains(texto) ||
+          texto.contains(servicio.nombre.toLowerCase())) {
+        return servicio;
+      }
     }
     return servicios.isEmpty ? null : servicios.first;
   }
 
   double get _subtotalServicios => _serviciosSeleccionados.fold<double>(
-    0,
-    (total, servicio) => total + servicio.tarifa,
-  );
+        0,
+        (total, servicio) => total + servicio.tarifa,
+      );
 
   double get _subtotalRepuestos => _repuestosSeleccionados.entries.fold<double>(
-    0,
-    (total, entry) => total + entry.key.precio * entry.value,
-  );
+        0,
+        (total, entry) => total + entry.key.precio * entry.value,
+      );
 
   double get _subtotal => _subtotalServicios + _subtotalRepuestos;
 
@@ -151,11 +166,11 @@ class _PresupuestoOrdenState extends State<PresupuestoOrden> {
         children: [
           _tarjetaCita(cita),
           const SizedBox(height: 16),
-          _encabezado('Mano de obra (Servicios)'),
+          _encabezado('Mano de obra y servicios del catálogo'),
           const SizedBox(height: 8),
           ...Servicio.listaRAM.map(_filaServicio),
           const SizedBox(height: 14),
-          _encabezado('Repuestos'),
+          _encabezado('Repuestos requeridos (se descuentan al aprobar)'),
           const SizedBox(height: 8),
           ...Repuesto.listaRAM.map(_filaRepuesto),
           const SizedBox(height: 10),
@@ -263,155 +278,59 @@ class _PresupuestoOrdenState extends State<PresupuestoOrden> {
   }
 
   Widget _encabezado(String titulo) => Text(
-    '$titulo:',
-    style: const TextStyle(
-      fontSize: 13,
-      fontWeight: FontWeight.w700,
-      color: _grisTexto,
-    ),
-  );
+        '$titulo:',
+        style: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: _grisTexto,
+        ),
+      );
 
   Widget _filaServicio(Servicio servicio) {
     final seleccionado = _serviciosSeleccionados.contains(servicio);
-    return _filaSeleccionable(
-      titulo: servicio.nombre,
-      detalle: _moneda(servicio.tarifa),
-      seleccionado: seleccionado,
-      alCambiar: (valor) {
-        setState(() {
-          if (valor) {
-            _serviciosSeleccionados.add(servicio);
-          } else {
-            _serviciosSeleccionados.remove(servicio);
-            if (_serviciosSeleccionados.isEmpty) _comboSeleccionado = false;
-          }
-        });
-      },
-    );
-  }
-
-  Widget _filaRepuesto(Repuesto repuesto) {
-    final cantidad = _repuestosSeleccionados[repuesto] ?? 0;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _grisBorde),
-      ),
-      child: Row(
-        children: [
-          Checkbox(
-            value: cantidad > 0,
-            onChanged: repuesto.stock == 0
-                ? null
-                : (marcado) => setState(() {
-                    if (marcado == true) {
-                      _repuestosSeleccionados[repuesto] = 1;
-                    } else {
-                      _repuestosSeleccionados.remove(repuesto);
-                      if (_repuestosSeleccionados.isEmpty) {
-                        _comboSeleccionado = false;
-                      }
-                    }
-                  }),
-            activeColor: _apexNavy,
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  repuesto.nombre,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: _apexNavy,
-                  ),
-                ),
-                Text(
-                  '${_moneda(repuesto.precio)} • Stock: ${repuesto.stock}',
-                  style: const TextStyle(fontSize: 11, color: _grisTexto),
-                ),
-              ],
-            ),
-          ),
-          if (cantidad > 0) ...[
-            IconButton(
-              tooltip: 'Quitar una unidad',
-              onPressed: () => setState(() {
-                if (cantidad == 1) {
-                  _repuestosSeleccionados.remove(repuesto);
-                  if (_repuestosSeleccionados.isEmpty) {
-                    _comboSeleccionado = false;
-                  }
-                } else {
-                  _repuestosSeleccionados[repuesto] = cantidad - 1;
-                }
-              }),
-              icon: const Icon(Icons.remove_circle_outline, size: 20),
-              visualDensity: VisualDensity.compact,
-            ),
-            Text(
-              '$cantidad',
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            IconButton(
-              tooltip: 'Agregar una unidad',
-              onPressed: cantidad < repuesto.stock
-                  ? () => setState(
-                      () => _repuestosSeleccionados[repuesto] = cantidad + 1,
-                    )
-                  : null,
-              icon: const Icon(Icons.add_circle_outline, size: 20),
-              visualDensity: VisualDensity.compact,
-            ),
-          ] else
-            Text(
-              _moneda(repuesto.precio),
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                color: _apexNavy,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _filaSeleccionable({
-    required String titulo,
-    required String detalle,
-    required bool seleccionado,
-    required ValueChanged<bool> alCambiar,
-  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
         color: Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: _grisBorde),
+          side: BorderSide(
+            color: seleccionado ? _apexNavy : _grisBorde,
+            width: seleccionado ? 1.4 : 1,
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: CheckboxListTile(
           value: seleccionado,
-          onChanged: (valor) => alCambiar(valor ?? false),
+          onChanged: (valor) {
+            setState(() {
+              if (valor == true) {
+                _serviciosSeleccionados.add(servicio);
+                _sugerirRepuestosDeServicio(servicio);
+              } else {
+                _serviciosSeleccionados.remove(servicio);
+                _quitarRepuestosDeServicio(servicio);
+                if (_serviciosSeleccionados.isEmpty) _comboSeleccionado = false;
+              }
+            });
+          },
           activeColor: _apexNavy,
           dense: true,
           controlAffinity: ListTileControlAffinity.leading,
           title: Text(
-            titulo,
+            servicio.nombre,
             style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
               color: _apexNavy,
             ),
           ),
+          subtitle: Text(
+            '${servicio.categoria} • ${servicio.minutos} min',
+            style: const TextStyle(fontSize: 11, color: _grisTexto),
+          ),
           secondary: Text(
-            detalle,
+            _moneda(servicio.tarifa),
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
@@ -423,38 +342,211 @@ class _PresupuestoOrdenState extends State<PresupuestoOrden> {
     );
   }
 
+  Widget _filaRepuesto(Repuesto repuesto) {
+    final cantidad = _repuestosSeleccionados[repuesto] ?? 0;
+    final sinStock = repuesto.agotado;
+
+    return InkWell(
+      onTap: sinStock
+          ? () => mostrarAviso(
+                context,
+                '${repuesto.nombre} está agotado. Repón stock en Inventario.',
+                tipo: TipoAviso.alerta,
+              )
+          : null,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: sinStock ? const Color(0xFFF3F4F6) : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: sinStock
+                ? const Color(0xFFFCA5A5)
+                : cantidad > 0
+                    ? _apexNavy
+                    : _grisBorde,
+            width: cantidad > 0 ? 1.4 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Checkbox(
+              value: cantidad > 0,
+              onChanged: sinStock
+                  ? null
+                  : (marcado) => setState(() {
+                        if (marcado == true) {
+                          _repuestosSeleccionados[repuesto] = 1;
+                        } else {
+                          _repuestosSeleccionados.remove(repuesto);
+                          if (_repuestosSeleccionados.isEmpty) {
+                            _comboSeleccionado = false;
+                          }
+                        }
+                      }),
+              activeColor: _apexNavy,
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          repuesto.nombre,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: sinStock ? _grisTexto : _apexNavy,
+                            decoration:
+                                sinStock ? TextDecoration.lineThrough : null,
+                          ),
+                        ),
+                      ),
+                      if (sinStock) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEE2E2),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Text(
+                            'AGOTADO',
+                            style: TextStyle(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                              color: _apexRed,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    sinStock
+                        ? 'Sin existencias en inventario'
+                        : '${_moneda(repuesto.precio)} • Stock disponible: ${repuesto.stock}',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: sinStock ? _apexRed : _grisTexto,
+                      fontWeight: sinStock ? FontWeight.w600 : FontWeight.normal,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (sinStock)
+              const Padding(
+                padding: EdgeInsets.only(right: 8),
+                child: Icon(Icons.block, size: 18, color: _apexRed),
+              )
+            else if (cantidad > 0) ...[
+              IconButton(
+                tooltip: 'Quitar una unidad',
+                onPressed: () => setState(() {
+                  if (cantidad == 1) {
+                    _repuestosSeleccionados.remove(repuesto);
+                    if (_repuestosSeleccionados.isEmpty) {
+                      _comboSeleccionado = false;
+                    }
+                  } else {
+                    _repuestosSeleccionados[repuesto] = cantidad - 1;
+                  }
+                }),
+                icon: const Icon(Icons.remove_circle_outline, size: 20),
+                visualDensity: VisualDensity.compact,
+              ),
+              Text(
+                '$cantidad',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              IconButton(
+                tooltip: 'Agregar una unidad',
+                onPressed: () {
+                  if (cantidad < repuesto.stock) {
+                    setState(
+                        () => _repuestosSeleccionados[repuesto] = cantidad + 1);
+                  } else {
+                    mostrarAviso(
+                      context,
+                      'Stock máximo alcanzado: solo quedan ${repuesto.stock} unid. de ${repuesto.nombre}.',
+                      tipo: TipoAviso.alerta,
+                    );
+                  }
+                },
+                icon: Icon(
+                  Icons.add_circle_outline,
+                  size: 20,
+                  color: cantidad < repuesto.stock
+                      ? _apexNavy
+                      : Colors.grey.shade400,
+                ),
+                visualDensity: VisualDensity.compact,
+              ),
+            ] else
+              Text(
+                _moneda(repuesto.precio),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: _apexNavy,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _opcionDescuento({
     required String titulo,
     required String subtitulo,
     required bool valor,
     required bool habilitado,
-    required ValueChanged<bool> alCambiar,
+    required ValueChanged alCambiar,
     required Color color,
   }) {
-    return Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: _grisBorde),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: CheckboxListTile(
-        value: valor,
-        onChanged: habilitado
-            ? (nuevoValor) => alCambiar(nuevoValor ?? false)
-            : null,
-        activeColor: color,
-        dense: true,
-        controlAffinity: ListTileControlAffinity.leading,
-        title: Text(
-          titulo,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: habilitado ? color : _grisTexto,
-          ),
+    return GestureDetector(
+      onTap: !habilitado
+          ? () => mostrarAviso(
+                context,
+                'El combo requiere al menos 1 servicio y 1 repuesto seleccionado.',
+                tipo: TipoAviso.info,
+              )
+          : null,
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: _grisBorde),
         ),
-        subtitle: Text(subtitulo, style: const TextStyle(fontSize: 11)),
+        clipBehavior: Clip.antiAlias,
+        child: CheckboxListTile(
+          value: valor,
+          onChanged: habilitado
+              ? (nuevoValor) => alCambiar(nuevoValor ?? false)
+              : null,
+          activeColor: color,
+          dense: true,
+          controlAffinity: ListTileControlAffinity.leading,
+          title: Text(
+            titulo,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: habilitado ? color : _grisTexto,
+            ),
+          ),
+          subtitle: Text(subtitulo, style: const TextStyle(fontSize: 11)),
+        ),
       ),
     );
   }
@@ -515,44 +607,61 @@ class _PresupuestoOrdenState extends State<PresupuestoOrden> {
   }
 
   Widget _lineaTotal(String etiqueta, double monto) => Row(
-    children: [
-      Expanded(
-        child: Text(
-          etiqueta,
-          style: const TextStyle(fontSize: 12, color: Colors.white70),
-        ),
-      ),
-      Text(
-        _moneda(monto),
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: Colors.white,
-        ),
-      ),
-    ],
-  );
+        children: [
+          Expanded(
+            child: Text(
+              etiqueta,
+              style: const TextStyle(fontSize: 12, color: Colors.white70),
+            ),
+          ),
+          Text(
+            _moneda(monto),
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+        ],
+      );
 
   Widget _lineaDescuento(String etiqueta, double monto) => Row(
-    children: [
-      Expanded(
-        child: Text(
-          etiqueta,
-          style: const TextStyle(fontSize: 12, color: Color(0xFFBBF7D0)),
-        ),
-      ),
-      Text(
-        '-${_moneda(monto)}',
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: Color(0xFFBBF7D0),
-        ),
-      ),
-    ],
-  );
+        children: [
+          Expanded(
+            child: Text(
+              etiqueta,
+              style: const TextStyle(fontSize: 12, color: Color(0xFFBBF7D0)),
+            ),
+          ),
+          Text(
+            '-${_moneda(monto)}',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFFBBF7D0),
+            ),
+          ),
+        ],
+      );
 
   void _aprobarOrden() {
+    // 1. Verificar disponibilidad real de todos los repuestos seleccionados
+    for (final entry in _repuestosSeleccionados.entries) {
+      if (entry.key.stock < entry.value) {
+        mostrarAviso(
+          context,
+          'Stock insuficiente para ${entry.key.nombre}.',
+          tipo: TipoAviso.alerta,
+        );
+        return;
+      }
+    }
+
+    // 2. Descontar inmediatamente del stock en inventario
+    for (final entry in _repuestosSeleccionados.entries) {
+      entry.key.stock -= entry.value;
+    }
+
     final placa = widget.cita?.placa ?? 'SIN-PLACA';
     var numero = OrdenTrabajo.listaRAM.length + 1;
     String id;
@@ -561,17 +670,33 @@ class _PresupuestoOrdenState extends State<PresupuestoOrden> {
       numero++;
     } while (OrdenTrabajo.listaRAM.any((orden) => orden.id == id));
 
+    final servicioPrincipal = _serviciosSeleccionados.isNotEmpty
+        ? _serviciosSeleccionados.first.nombre
+        : 'Mantenimiento General';
+
+    if (widget.cita != null) {
+      widget.cita!.estado = 'En proceso';
+    }
+
     final orden = OrdenTrabajo(
       id: id,
       placa: placa,
       etapa: 1,
       total: _total,
+      servicioNombre: servicioPrincipal,
       repuestosUsados: _repuestosSeleccionados.entries
           .expand((entry) => List.filled(entry.value, entry.key.nombre))
           .toList(),
     );
     OrdenTrabajo.listaRAM.add(orden);
     setState(() => _ordenAprobada = true);
+
+    mostrarAviso(
+      context,
+      'Orden aprobada y stock descontado del inventario.',
+      tipo: TipoAviso.exito,
+    );
+
     Navigator.push(
       context,
       MaterialPageRoute(

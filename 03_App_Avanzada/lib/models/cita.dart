@@ -1,5 +1,3 @@
-// MODELO DE CITA CON CI Y DATOS DE EJEMPLO EN RAM.
-
 class Cita {
   Cita({
     required this.cliente,
@@ -22,39 +20,38 @@ class Cita {
   String estado;
 
   static final DateTime _hoy = DateTime.now();
-
   static final DateTime _manana = _hoy.add(const Duration(days: 1));
 
-  static final List<Cita> listaRAM = [
+    static final List<Cita> listaRAM = [
     Cita(
-      cliente: 'Juan Pérez',
+      cliente: 'Carlos Mamani Quispe',
       ci: '8451290',
       vehiculo: 'Toyota Corolla',
       placa: '4821-KLP',
       servicio: 'Cambio de aceite y filtro',
       fecha: _hoy,
       hora: '08:30',
-      estado: 'Confirmada',
+      estado: 'Completada',
     ),
     Cita(
-      cliente: 'María López',
-      ci: '6984521',
-      vehiculo: 'Nissan Sentra',
-      placa: '7312-ABC',
-      servicio: 'Revisión de frenos',
+      cliente: 'Lucía Condori Flores',
+      ci: '9120441',
+      vehiculo: 'Suzuki Vitara',
+      placa: '5190-TBN',
+      servicio: 'Revisión y cambio de frenos',
       fecha: _hoy,
-      hora: '11:15',
-      estado: 'Confirmada',
+      hora: '10:00',
+      estado: 'En proceso',
     ),
     Cita(
-      cliente: 'Carlos Mamani',
-      ci: '9125634',
-      vehiculo: 'Suzuki Swift',
-      placa: '9021-XYZ',
-      servicio: 'Diagnóstico electrónico',
+      cliente: 'Marco Antonio Pérez',
+      ci: '7045123',
+      vehiculo: 'Nissan Versa',
+      placa: '5934-LPZ',
+      servicio: 'Diagnóstico escáner OBD2',
       fecha: _manana,
-      hora: '15:00',
-      estado: 'Pendiente',
+      hora: '14:30',
+      estado: 'Confirmada',
     ),
   ];
 }
